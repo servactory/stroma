@@ -8,6 +8,9 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   steep:
     name: Type Check
@@ -20,13 +23,10 @@ jobs:
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:
-          ruby-version: "3.4"
-
-      - name: Install dependencies
-        run: bundle install
+          bundler-cache: true
 
       - name: Cache RBS collection
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .gem_rbs_collection
           key: rbs-collection-${{ hashFiles('rbs_collection.lock.yaml') }}
@@ -34,7 +34,7 @@ jobs:
             rbs-collection-
 
       - name: Install RBS collection
-        run: bundle exec rbs collection install
+        run: bundle exec rbs collection install --frozen
 
       - name: Run Steep type check
         run: bundle exec steep check
