@@ -57,11 +57,13 @@ RSpec.describe Stroma::Registry do
   describe "#finalize!" do
     let(:registry) { described_class.new(:test) }
 
-    it "is idempotent" do
+    it "keeps the keys when called again" do
       registry.register(:inputs, Module.new)
       registry.finalize!
 
-      expect { registry.finalize! }.not_to raise_error
+      registry.finalize!
+
+      expect(registry.keys).to eq([:inputs])
     end
 
     it "freezes entries" do

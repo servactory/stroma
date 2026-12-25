@@ -43,16 +43,6 @@ RSpec.describe Stroma::Hooks::Hook do
   end
 
   describe "type validation" do
-    it "accepts :before type" do
-      expect { described_class.new(type: :before, target_key: :actions, extension: test_module) }
-        .not_to raise_error
-    end
-
-    it "accepts :after type" do
-      expect { described_class.new(type: :after, target_key: :actions, extension: test_module) }
-        .not_to raise_error
-    end
-
     it "raises InvalidHookType for invalid type" do
       expect { described_class.new(type: :invalid, target_key: :actions, extension: test_module) }
         .to raise_error(

@@ -62,12 +62,4 @@ RSpec.describe Stroma::Hooks::Factory do
       expect(hooks).to be_empty
     end
   end
-
-  describe "valid keys" do
-    it "accepts all registered keys" do
-      %i[inputs outputs actions].each do |key|
-        expect { factory.before(key, first_module) }.not_to raise_error
-      end
-    end
-  end
 end

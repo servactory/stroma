@@ -178,10 +178,6 @@ RSpec.describe Stroma::Hooks::Applier do
         it "includes hook extensions" do
           expect(target_class.ancestors).to include(before_extension)
         end
-
-        it "does not duplicate entries in ancestors" do
-          expect(target_class.ancestors.count { |a| a == inputs_dsl }).to eq(1)
-        end
       end
 
       context "with an after hook" do

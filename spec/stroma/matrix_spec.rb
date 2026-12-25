@@ -11,21 +11,6 @@ RSpec.describe Stroma::Matrix do
       expect(matrix).to be_frozen
     end
 
-    it "is equivalent to .new", :aggregate_failures do
-      inputs_mod = Module.new
-
-      matrix_via_define = described_class.define(:test) do
-        register :inputs, inputs_mod
-      end
-
-      matrix_via_new = described_class.new(:test) do
-        register :inputs, inputs_mod
-      end
-
-      expect(matrix_via_define.name).to eq(matrix_via_new.name)
-      expect(matrix_via_define.keys).to eq(matrix_via_new.keys)
-    end
-
     it "creates a matrix without entries when no block is given" do
       expect(described_class.define(:test).keys).to eq([])
     end

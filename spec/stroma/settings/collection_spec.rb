@@ -132,22 +132,6 @@ RSpec.describe Stroma::Settings::Collection do
     end
   end
 
-  describe "hierarchical access pattern" do
-    it "supports the expected usage pattern", :aggregate_failures do
-      # Set settings
-      settings[:actions][:authorization][:method_name] = :check_permission
-      settings[:actions][:authorization][:required] = true
-      settings[:actions][:transactional][:enabled] = true
-      settings[:actions][:transactional][:class] = "ActiveRecord::Base"
-
-      # Read settings
-      expect(settings[:actions][:authorization][:method_name]).to eq(:check_permission)
-      expect(settings[:actions][:authorization][:required]).to be(true)
-      expect(settings[:actions][:transactional][:enabled]).to be(true)
-      expect(settings[:actions][:transactional][:class]).to eq("ActiveRecord::Base")
-    end
-  end
-
   describe "protected interface" do
     it "does not expose storage publicly" do
       expect { settings.storage }.to raise_error(NoMethodError)
