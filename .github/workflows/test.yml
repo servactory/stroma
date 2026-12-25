@@ -94,6 +94,10 @@ jobs:
             abort "The subclass has no hook" unless Class.new(base).include?(hook)
 
             Zeitwerk::Loader.eager_load_all
+
+            gem_dir = Gem.loaded_specs.fetch("stroma").full_gem_path
+            missing = ["sig/manifest.yaml", "sig/lib/**/*.rbs"].select { |path| Dir.glob(path, base: gem_dir).empty? }
+            abort "The installed gem has no #{missing.join(' and no ')}" if missing.any?
           RUBY
 
   servactory:
