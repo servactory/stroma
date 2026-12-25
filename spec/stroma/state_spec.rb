@@ -21,7 +21,7 @@ RSpec.describe Stroma::State do
     end
   end
 
-  describe "#dup (via initialize_dup)" do
+  describe "#dup" do
     let(:state) { described_class.new }
     let(:test_module) { Module.new }
     let(:copy) { state.dup }
@@ -56,6 +56,19 @@ RSpec.describe Stroma::State do
     it "returns a new State instance", :aggregate_failures do
       expect(copy).to be_a(described_class)
       expect(copy).not_to eq(state)
+    end
+  end
+
+  describe "#clone" do
+    it "returns a copy that does not change the original", :aggregate_failures do
+      state = described_class.new
+      copy = state.clone
+
+      copy.hooks.add(:before, :actions, Module.new)
+      copy.settings[:actions][:authorization][:method_name] = :authorize
+
+      expect(state.hooks).to be_empty
+      expect(state.settings).to be_empty
     end
   end
 end

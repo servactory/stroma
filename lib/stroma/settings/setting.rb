@@ -22,7 +22,7 @@ module Stroma
     # ## Integration
     #
     # Used by RegistrySettings to store individual extension settings.
-    # Properly duplicated during class inheritance via initialize_dup.
+    # Properly duplicated during class inheritance via initialize_copy.
     class Setting
       extend Forwardable
 
@@ -67,7 +67,7 @@ module Stroma
       #
       # @param original [Setting] The original setting being duplicated
       # @return [void]
-      def initialize_dup(original)
+      def initialize_copy(original)
         super
         @data = deep_dup(original.data)
       end
@@ -82,15 +82,15 @@ module Stroma
       # Fetches a value with optional default.
       #
       # @param key [Symbol] The key to fetch
-      # @param args [Array] Optional default value
       # @yield Optional block for default value
       # @return [Object] The fetched value or default
       #
       # @example
       #   setting.fetch(:method_name, :default_method)
       #   setting.fetch(:method_name) { :computed_default }
-      def fetch(key, *args, &block)
-        @data.fetch(key.to_sym, *args, &block)
+      def fetch(key, ...)
+        key = key.to_sym if !@data.key?(key) && key.respond_to?(:to_sym)
+        @data.fetch(key, ...)
       end
 
       protected
@@ -99,16 +99,35 @@ module Stroma
 
       private
 
-      # Recursively duplicates nested Hash and Array structures.
-      #
-      # @param obj [Object] The object to duplicate
-      # @return [Object] Deep copy of the object
-      def deep_dup(obj)
-        case obj
-        when Hash then obj.transform_values { |v| deep_dup(v) }
-        when Array then obj.map { |v| deep_dup(v) }
-        else obj.respond_to?(:dup) ? obj.dup : obj
+      def deep_dup(value)
+        copy = dup_or_share(value)
+        return copy if copy.equal?(value)
+
+        case copy
+        when Hash then deep_dup_hash_contents(copy)
+        when Array then copy.map! { |item| deep_dup(item) }
+        else copy
         end
+      end
+
+      def deep_dup_hash_contents(hash)
+        hash.default = deep_dup(hash.default) unless hash.default.nil?
+        hash.transform_values! { |value| deep_dup(value) }
+      end
+
+      # A copied class is another class: `is_a?` and `rescue` no longer match the original.
+      # Singleton and Thread instances raise TypeError on `dup`, and Queue has no `initialize_copy`.
+      def dup_or_share(value)
+        case value
+        when Module then value
+        else value.dup
+        end
+      rescue TypeError
+        value
+      rescue NoMethodError => e
+        raise unless %i[dup initialize_copy].include?(e.name)
+
+        value
       end
     end
   end

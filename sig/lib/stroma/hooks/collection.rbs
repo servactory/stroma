@@ -7,7 +7,7 @@ module Stroma
 
       def initialize: (?Set[Hook] collection) -> void
 
-      def initialize_dup: (Collection original) -> void
+      def initialize_copy: (Collection original) -> void
 
       def add: (Symbol type, Symbol target_key, Module extension) -> Set[Hook]
 
@@ -23,7 +23,7 @@ module Stroma
 
       def size: () -> Integer
 
-      # Protected in Ruby; declared here for Steep visibility in initialize_dup
+      # Protected in Ruby; declared here for Steep visibility in initialize_copy
       attr_reader collection: Set[Hook]
     end
   end

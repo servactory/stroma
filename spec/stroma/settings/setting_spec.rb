@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "singleton"
+
 RSpec.describe Stroma::Settings::Setting do
   let(:setting) { described_class.new }
 
@@ -97,6 +99,12 @@ RSpec.describe Stroma::Settings::Setting do
 
       expect(setting[:options]).to eq({ enabled: true })
     end
+
+    it "returns the stored class itself" do
+      setting[:error_class] = ArgumentError
+
+      expect(setting.to_h[:error_class]).to be(ArgumentError)
+    end
   end
 
   describe "#fetch" do
@@ -120,6 +128,22 @@ RSpec.describe Stroma::Settings::Setting do
     it "raises KeyError when key not found and no default" do
       expect { setting.fetch(:unknown) }.to raise_error(KeyError)
     end
+
+    it "returns a value stored under a string key" do
+      setting["name"] = :value
+
+      expect(setting.fetch("name", :default)).to eq(:value)
+    end
+
+    it "returns a value stored under a symbol for the matching string" do
+      expect(setting.fetch("existing")).to eq(:value)
+    end
+
+    it "returns a value stored under a key that cannot become a symbol" do
+      setting[1] = :value
+
+      expect(setting.fetch(1)).to eq(:value)
+    end
   end
 
   describe "#each" do
@@ -140,7 +164,7 @@ RSpec.describe Stroma::Settings::Setting do
     end
   end
 
-  describe "#dup (via initialize_dup)" do
+  describe "#dup" do
     let(:copy) { setting.dup }
 
     before do
@@ -184,6 +208,126 @@ RSpec.describe Stroma::Settings::Setting do
       copy = setting.dup
       copy[:list][1][0] = 99
       expect(setting[:list][1][0]).to eq(2)
+    end
+
+    it "keeps the same class and module", :aggregate_failures do
+      setting[:error_class] = ArgumentError
+      setting[:mixin] = Comparable
+
+      expect(copy[:error_class]).to be(ArgumentError)
+      expect(copy[:mixin]).to be(Comparable)
+    end
+
+    it "keeps the same class inside an array and a hash", :aggregate_failures do
+      setting[:rescue_from] = [ArgumentError]
+      setting[:handlers] = { error: ArgumentError }
+
+      expect(copy[:rescue_from].first).to be(ArgumentError)
+      expect(copy[:handlers][:error]).to be(ArgumentError)
+    end
+
+    it "keeps the same class when its dup raises" do
+      model = Class.new { def self.dup = raise("cannot copy a model") }
+      setting[:model] = model
+
+      expect(copy[:model]).to be(model)
+    end
+
+    it "shares a queue" do
+      queue = Queue.new
+      setting[:queue] = queue
+
+      expect(copy[:queue]).to be(queue)
+    end
+
+    it "shares a thread" do
+      setting[:thread] = Thread.current
+
+      expect(copy[:thread]).to be(Thread.current)
+    end
+
+    it "shares a singleton instance" do
+      store = Class.new { include Singleton }.instance
+      setting[:store] = store
+
+      expect(copy[:store]).to be(store)
+    end
+
+    it "shares a singleton instance that is a hash" do
+      store = Class.new(Hash) { include Singleton }.instance
+      setting[:store] = store
+
+      expect(copy[:store]).to be(store)
+    end
+
+    it "keeps the default block of a nested hash", :aggregate_failures do
+      setting[:groups] = Hash.new { |hash, key| hash[key] = [] }
+
+      copy[:groups][:admins] << :alice
+
+      expect(copy[:groups]).to eq({ admins: [:alice] })
+      expect(setting[:groups]).to be_empty
+    end
+
+    it "copies the default of a nested hash", :aggregate_failures do
+      default = [:guest]
+      setting[:groups] = Hash.new(default)
+
+      copy[:groups].default << :alice
+
+      expect(copy[:groups][:unknown]).to eq(%i[guest alice])
+      expect(setting[:groups][:unknown]).to eq([:guest])
+    end
+
+    it "keeps the class of Hash and Array subclasses", :aggregate_failures do
+      hash_class = Class.new(Hash)
+      array_class = Class.new(Array)
+      setting[:options] = hash_class.new
+      setting[:list] = array_class.new
+
+      expect(copy[:options]).to be_an_instance_of(hash_class)
+      expect(copy[:list]).to be_an_instance_of(array_class)
+    end
+
+    it "copies only the outer level of a set and a struct", :aggregate_failures do
+      setting[:set] = Set[[1]]
+      setting[:struct] = Struct.new(:list).new([1])
+
+      copy[:set] << [2]
+      copy[:struct].list = [2]
+
+      expect(setting[:set]).to eq(Set[[1]])
+      expect(setting[:struct].list).to eq([1])
+      expect(copy[:set].first).to be(setting[:set].first)
+    end
+
+    it "makes mutable copies of a frozen array, hash and string", :aggregate_failures do
+      setting[:list] = [1].freeze
+      setting[:options] = { retries: 1 }.freeze
+      setting[:queue] = "default"
+
+      expect(copy[:list]).not_to be_frozen
+      expect(copy[:options]).not_to be_frozen
+      expect(copy[:queue]).not_to be_frozen
+    end
+
+    it "raises the error a value hits while copying itself" do
+      setting[:broken] = Class.new { def initialize_copy(_original) = nil.missing_method }.new
+
+      expect { copy }.to raise_error(NoMethodError, /missing_method/)
+    end
+  end
+
+  describe "#clone" do
+    it "returns a copy that does not change the original", :aggregate_failures do
+      setting[:list] = [1]
+      copy = setting.clone
+
+      copy[:enabled] = true
+      copy[:list] << 2
+
+      expect(setting.to_h).to eq({ list: [1] })
+      expect(copy.to_h).to eq({ list: [1, 2], enabled: true })
     end
   end
 

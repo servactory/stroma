@@ -7,13 +7,13 @@ module Stroma
 
       def initialize: (?Hash[Symbol, Setting] storage) -> void
 
-      def initialize_dup: (RegistrySettings original) -> void
+      def initialize_copy: (RegistrySettings original) -> void
 
       def []: (Symbol | String extension_name) -> Setting
 
-      def each: () { (Symbol, Setting) -> void } -> Hash[Symbol, Setting]
+      def each: () { ([Symbol, Setting]) -> void } -> Hash[Symbol, Setting]
 
-      def map: [T] () { (Symbol, Setting) -> T } -> Array[T]
+      def map: [T] () { ([Symbol, Setting]) -> T } -> Array[T]
 
       def keys: () -> Array[Symbol]
 
@@ -23,7 +23,7 @@ module Stroma
 
       def to_h: () -> Hash[Symbol, Hash[Symbol, untyped]]
 
-      # Protected in Ruby; declared here for Steep visibility in initialize_dup
+      # Protected in Ruby; declared here for Steep visibility in initialize_copy
       attr_reader storage: Hash[Symbol, Setting]
     end
   end

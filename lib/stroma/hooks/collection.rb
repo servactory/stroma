@@ -27,7 +27,7 @@ module Stroma
     #
     # Stored in Stroma::State and used by
     # Stroma::Hooks::Applier to apply hooks to classes.
-    # Properly duplicated during class inheritance via initialize_dup.
+    # Properly duplicated during class inheritance via initialize_copy.
     class Collection
       extend Forwardable
 
@@ -57,7 +57,7 @@ module Stroma
       #
       # @param original [Collection] The original collection being duplicated
       # @return [void]
-      def initialize_dup(original)
+      def initialize_copy(original)
         super
         @collection = original.collection.dup
       end

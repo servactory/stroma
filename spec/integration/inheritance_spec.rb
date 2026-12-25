@@ -47,6 +47,31 @@ RSpec.describe "Inheritance" do
 
       expect([user_class.new.role, admin_class.new.role]).to eq(%i[user admin])
     end
+
+    it "gives a child the very class its parent stored" do
+      error_class = Class.new(StandardError)
+      base_class.stroma.settings[:inputs][:auth][:error_class] = error_class
+      child = Class.new(base_class)
+
+      expect(child.stroma.settings[:inputs][:auth][:error_class]).to be(error_class)
+    end
+
+    it "creates a child when settings hold a value that cannot be copied" do
+      queue = Queue.new
+      base_class.stroma.settings[:inputs][:audit][:queue] = queue
+      child = Class.new(base_class)
+
+      expect(child.stroma.settings[:inputs][:audit][:queue]).to be(queue)
+    end
+
+    it "keeps items a child appends to an inherited array out of the parent", :aggregate_failures do
+      (base_class.stroma.settings[:inputs][:auth][:roles] ||= []) << :user
+      child = Class.new(base_class)
+      (child.stroma.settings[:inputs][:auth][:roles] ||= []) << :admin
+
+      expect(base_class.stroma.settings[:inputs][:auth][:roles]).to eq([:user])
+      expect(child.stroma.settings[:inputs][:auth][:roles]).to eq(%i[user admin])
+    end
   end
 
   describe "hooks" do

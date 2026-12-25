@@ -98,7 +98,7 @@ RSpec.describe Stroma::Settings::RegistrySettings do
     end
   end
 
-  describe "#dup (via initialize_dup)" do
+  describe "#dup" do
     let(:copy) { settings.dup }
 
     before do
@@ -119,6 +119,18 @@ RSpec.describe Stroma::Settings::RegistrySettings do
     it "creates an independent copy - extension values" do
       copy[:authorization][:new_key] = :new_value
       expect(settings[:authorization].key?(:new_key)).to be(false)
+    end
+  end
+
+  describe "#clone" do
+    it "returns a copy that does not change the original" do
+      settings[:authorization][:method_name] = :authorize
+      copy = settings.clone
+
+      copy[:authorization][:method_name] = :admin?
+      copy[:transactional][:enabled] = true
+
+      expect(settings.to_h).to eq({ authorization: { method_name: :authorize } })
     end
   end
 

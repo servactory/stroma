@@ -24,7 +24,7 @@ module Stroma
     # ## Integration
     #
     # Used by Collection as second-level container.
-    # Properly duplicated during class inheritance via initialize_dup.
+    # Properly duplicated during class inheritance via initialize_copy.
     class RegistrySettings
       extend Forwardable
 
@@ -57,7 +57,7 @@ module Stroma
       #
       # @param original [RegistrySettings] The original being duplicated
       # @return [void]
-      def initialize_dup(original)
+      def initialize_copy(original)
         super
         @storage = original.storage.transform_values(&:dup)
       end

@@ -58,7 +58,7 @@ module Stroma
     #
     # @param original [State] The original state being duplicated
     # @return [void]
-    def initialize_dup(original)
+    def initialize_copy(original)
       super
       @hooks = original.hooks.dup
       @settings = original.settings.dup

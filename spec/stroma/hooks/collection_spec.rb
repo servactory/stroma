@@ -64,7 +64,7 @@ RSpec.describe Stroma::Hooks::Collection do
     end
   end
 
-  describe "#dup (via initialize_dup)" do
+  describe "#dup" do
     let(:copy) { hooks.dup }
 
     before do
@@ -81,6 +81,16 @@ RSpec.describe Stroma::Hooks::Collection do
       copy.add(:before, :inputs, second_module)
       expect(hooks.before(:inputs)).to be_empty
       expect(copy.before(:inputs).size).to eq(1)
+    end
+  end
+
+  describe "#clone" do
+    it "returns a copy that does not change the original" do
+      hooks.add(:before, :actions, first_module)
+
+      hooks.clone.add(:after, :actions, second_module)
+
+      expect(hooks.map(&:extension)).to eq([first_module])
     end
   end
 
