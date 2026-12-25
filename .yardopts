@@ -1,7 +1,5 @@
 lib/**/*.rb
 --protected
 --no-private
---hide-api private
---default-return ''
 -
 README.md

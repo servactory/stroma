@@ -2,10 +2,12 @@
 
 module Stroma
   module Settings
-    # Extension settings, addressed by entry key, extension name and option.
+    # Settings of one class, returned by `stroma.settings`. Addressed by the key of a registered module,
+    # the extension and the option.
     #
     # @example
-    #   stroma.settings[:actions][:authorization][:method_name] = :authorize
+    #   stroma.settings[:actions][:authorization][:method_name] = :admin?
+    #   stroma.settings.to_h # => { actions: { authorization: { method_name: :admin? } } }
     class Collection
       extend Forwardable
 
@@ -21,10 +23,15 @@ module Stroma
       end
 
       # Reading a missing key creates it.
+      #
+      # @param registry_key [Symbol, String] key of a registered module, not checked against the matrix
+      # @return [RegistrySettings]
       def [](registry_key)
         @storage[registry_key.to_sym] ||= RegistrySettings.new
       end
 
+      # @return [Hash{Symbol => Hash{Symbol => Hash{Symbol => Object}}}]
+      #   a copy, nested hashes, arrays and strings included
       def to_h
         @storage.transform_values(&:to_h)
       end

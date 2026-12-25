@@ -2,6 +2,8 @@
 
 module Stroma
   module Settings
+    # Settings of one extension: `stroma.settings[:actions][:authorization]`. Options are read and written
+    # with `[]` and `[]=`, as in a Hash.
     class Setting
       extend Forwardable
 
@@ -16,12 +18,20 @@ module Stroma
         @data = deep_dup(original.data)
       end
 
-      # Returns a copy: changing the hash, or a hash or an array nested in it, does not change the settings.
+      # @return [Hash{Symbol => Object}] a copy, nested hashes, arrays and strings included
       def to_h
         deep_dup(@data)
       end
 
       # Looks `key` up as given, then as a symbol. `[]` and `key?` look it up only as given.
+      #
+      # @param key [Symbol, String] name of an option
+      # @return [Object] the option or the default
+      # @raise [KeyError] if the option is missing and no default is given
+      #
+      # @example
+      #   setting.fetch(:method_name, :default_method)
+      #   setting.fetch(:method_name) { :computed_default }
       def fetch(key, ...)
         key = key.to_sym if !@data.key?(key) && key.respond_to?(:to_sym)
         # Steep cannot choose an overload of `Hash#fetch` for arguments forwarded with `...`.

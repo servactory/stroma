@@ -2,6 +2,7 @@
 
 module Stroma
   module Settings
+    # Settings of all extensions of one entry: `stroma.settings[:actions]`.
     class RegistrySettings
       extend Forwardable
 
@@ -17,10 +18,14 @@ module Stroma
       end
 
       # Reading a missing key creates it.
+      #
+      # @param extension_name [Symbol, String] any name the extension uses for its settings
+      # @return [Setting]
       def [](extension_name)
         @storage[extension_name.to_sym] ||= Setting.new
       end
 
+      # @return [Hash{Symbol => Hash{Symbol => Object}}] a copy, nested hashes, arrays and strings included
       def to_h
         @storage.transform_values(&:to_h)
       end

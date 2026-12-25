@@ -2,6 +2,8 @@
 
 module Stroma
   module Hooks
+    # Adds the hooks of a new subclass to its ancestors, together with the entries if they are missing there.
+    #
     # @api private
     class Applier
       class << self

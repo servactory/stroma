@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 module Stroma
+  # Names the modules that {DSL::Generator} builds.
+  #
   # @api private
   module Utils
     module_function

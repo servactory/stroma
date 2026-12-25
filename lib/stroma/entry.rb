@@ -1,6 +1,9 @@
 # frozen_string_literal: true
 
 module Stroma
-  # @api private
+  # A module registered in a {Matrix}, with its key.
+  #
+  # @param key [Symbol]
+  # @param extension [Module]
   Entry = Data.define(:key, :extension)
 end

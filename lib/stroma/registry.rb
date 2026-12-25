@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 module Stroma
+  # Entries of one {Matrix}. Accepts them until {#finalize!} and can be read only after it.
+  #
   # @api private
   class Registry
     attr_reader :matrix_name

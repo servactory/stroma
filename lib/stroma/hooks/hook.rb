@@ -5,7 +5,11 @@ module Stroma
     VALID_HOOK_TYPES = %i[before after].freeze
     private_constant :VALID_HOOK_TYPES
 
-    # @api private
+    # A module to place before or after an entry, with the key of that entry.
+    #
+    # @param type [Symbol] `:before` or `:after`
+    # @param target_key [Symbol]
+    # @param extension [Module]
     Hook = Data.define(:type, :target_key, :extension) do
       def initialize(type:, target_key:, extension:)
         unless VALID_HOOK_TYPES.include?(type)

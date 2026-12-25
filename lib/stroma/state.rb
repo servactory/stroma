@@ -1,11 +1,18 @@
 # frozen_string_literal: true
 
 module Stroma
-  # Hooks and settings of one class, returned by its `stroma` method.
+  # Hooks and settings of one class, returned by its `stroma` method. A subclass starts with a copy: hooks
+  # and settings added later in either class do not reach the other.
   #
-  # A subclass starts with a copy: hooks and settings added later in either class do not reach the other.
+  # @example
+  #   DeleteUser.stroma.hooks.before(:actions).map(&:extension) # => [Authorization]
+  #   DeleteUser.stroma.settings[:actions][:authorization][:method_name] # => :admin?
   class State
-    attr_reader :hooks, :settings
+    # @return [Hooks::Collection]
+    attr_reader :hooks
+
+    # @return [Settings::Collection]
+    attr_reader :settings
 
     def initialize
       @hooks = Hooks::Collection.new

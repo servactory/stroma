@@ -9,4 +9,6 @@ loader.inflector.inflect(
 )
 loader.setup
 
+# Builds the DSL of a library from modules and lets classes add their own modules around them.
+# Start with {Matrix.define}.
 module Stroma; end

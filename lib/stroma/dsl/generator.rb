@@ -2,6 +2,8 @@
 
 module Stroma
   module DSL
+    # Builds the module that {Matrix#dsl} returns.
+    #
     # @api private
     class Generator
       class << self
