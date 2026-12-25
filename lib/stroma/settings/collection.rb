@@ -5,6 +5,8 @@ module Stroma
     # Settings of one class, returned by `stroma.settings`. Addressed by the key of a registered module,
     # the extension and the option.
     #
+    # `stroma` is a class method: an instance method reads `self.class.stroma.settings`.
+    #
     # @example
     #   stroma.settings[:actions][:authorization][:method_name] = :admin?
     #   stroma.settings.to_h # => { actions: { authorization: { method_name: :admin? } } }

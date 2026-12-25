@@ -8,7 +8,7 @@ module Stroma
     # The result depends on the subclass:
     # - It has no hooks: nothing is included.
     # - It has hooks, but some entries are not in its ancestors: all entries are included, each between
-    #   its hooks.
+    #   its hooks. An entry that is already there stays where it is, and all its hooks go above it.
     # - Its parent already has the entries: only the hooks are included. Those the parent has stay where they
     #   are, the others go above everything the subclass inherits.
     #
@@ -35,7 +35,6 @@ module Stroma
 
       # @return [void]
       def apply!
-        # Without hooks the entries stay out of the ancestors too.
         return if @hooks.empty?
 
         if entries_in_ancestors?

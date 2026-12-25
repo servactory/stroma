@@ -64,7 +64,7 @@ module Stroma
     end
 
     # Adds a module to the DSL of the library. Call it inside the {.define} block. The module registered last
-    # is the highest in the ancestors.
+    # is the highest in the ancestors, so its methods run first.
     #
     # Stroma calls `extension.included` for the class that includes {#dsl} and can call it again for subclasses,
     # so it must be safe to repeat. `extension` itself is added to the ancestors only in subclasses of a class

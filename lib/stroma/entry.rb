@@ -8,6 +8,6 @@ module Stroma
   #   MyLib::Base.stroma_matrix.entries.map(&:key) # => [:inputs, :actions]
   #
   # @attr_reader key [Symbol]
-  # @attr_reader extension [Module]
+  # @attr_reader extension [Module] the registered module
   Entry = Data.define(:key, :extension)
 end

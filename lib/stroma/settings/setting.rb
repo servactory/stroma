@@ -6,9 +6,11 @@ module Stroma
     # anywhere: a misspelled name reads as `nil`. {#fetch} without a default raises KeyError for it.
     #
     # A subclass gets a copy. Hashes, arrays and strings are copied at every level of nesting. Classes, modules,
-    # `Singleton` instances, methods, encodings, threads, ractors, queues and condition variables are shared
-    # with the parent. Any other object is copied with its own `dup`; if that raises, so does the definition of
-    # the subclass.
+    # `Singleton` instances, methods, encodings, threads, ractors, queues, condition variables and objects
+    # without `dup` are shared with the parent.
+    #
+    # Any other object is copied with its own `dup`. For a Set or a Struct it copies only the top level: the
+    # objects inside stay shared with the parent. If `dup` raises, so does the definition of the subclass.
     #
     # @example
     #   setting = stroma.settings[:actions][:authorization]
@@ -104,7 +106,7 @@ module Stroma
       end
 
       # A copied class is another class: `is_a?` and `rescue` no longer match the original.
-      # Ruby cannot copy the other values listed: `dup` raises, of Method and UnboundMethod only in Ruby 3.3.0.
+      # `dup` raises for the other values listed; for Method and UnboundMethod only in Ruby 3.3.0.
       def dup_or_share(value)
         case value
         when Module, Singleton, Method, UnboundMethod, Encoding, Thread, Queue, ConditionVariable, Ractor then value

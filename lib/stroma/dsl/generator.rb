@@ -7,12 +7,8 @@ module Stroma
     # A class that includes this module does not get the registered modules as ancestors: only their `included`
     # is called. {Hooks::Applier} includes them later, in subclasses that have hooks.
     #
-    # The class gets these methods:
-    # - `stroma_matrix`: the matrix, the same object in all subclasses.
-    # - `stroma`: the {State}, a separate one in every class.
-    # - `extensions`, private: runs its block in a {Hooks::Factory}.
-    # - `inherited`: gives a subclass the matrix and a copy of the state, then applies the hooks.
-    # - `dup` and `clone`: give the copied class a state of its own.
+    # The module adds the class methods that {Matrix#dsl} lists, and `dup` and `clone`, which give the copied
+    # class a {State} of its own.
     #
     # @api private
     class Generator
@@ -52,7 +48,6 @@ module Stroma
               end
 
               # Not `include`: hooks added in descendants could then only go above all entries.
-              # Hooks::Applier includes the entries in a descendant, each between its hooks.
               mtx.entries.each { |entry| entry.extension.send(:included, base) }
             end
           end
@@ -60,6 +55,8 @@ module Stroma
           const_set(:ClassMethods, class_methods)
         end
 
+        # The parentheses are required: `set_temporary_name` raises ArgumentError for a constant path
+        # such as `Stroma::DSL`.
         Utils.name_module(mod, "Stroma::DSL(#{matrix.name})")
         Utils.name_module(class_methods, "Stroma::DSL(#{matrix.name})::ClassMethods")
 

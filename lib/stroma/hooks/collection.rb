@@ -2,15 +2,15 @@
 
 module Stroma
   module Hooks
-    # Hooks of one class, returned by `stroma.hooks`. Hooks copied from the parent come first, then those
-    # of the class in declaration order. Adding the same hook again changes nothing.
+    # Hooks of one class, returned by `stroma.hooks`. The class declares them in its `extensions` block,
+    # see {Factory}. Hooks copied from the parent come first, then those of the class in declaration order.
+    # Adding the same hook again changes nothing.
     #
     # @example
     #   hooks = ApplicationService.stroma.hooks
     #   hooks.before(:actions).map(&:extension) # => [Authorization]
-    #   hooks.add(:after, :actions, Audit)
-    #   hooks.after(:actions).map(&:extension) # => [Audit]
-    #   hooks.size # => 2
+    #   hooks.after(:actions).map(&:extension)  # => [Audit, Notify]
+    #   hooks.size                              # => 3
     class Collection
       extend Forwardable
 
@@ -38,6 +38,8 @@ module Stroma
         @collection = original.collection.dup
       end
 
+      # Adds a hook for subclasses created later.
+      #
       # Does not check `target_key`, unlike {Factory#before} and {Factory#after}: a hook for an unknown key
       # or for a string is stored but never applied.
       #
