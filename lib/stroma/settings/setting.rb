@@ -61,19 +61,12 @@ module Stroma
       end
 
       # A copied class is another class: `is_a?` and `rescue` no longer match the original.
-      # Singleton and Thread instances raise TypeError on `dup`, and Queue has no `initialize_copy`.
-      # BasicObject has no `dup`.
+      # Ruby cannot copy the other values listed: `dup` raises, of Method and UnboundMethod only in Ruby 3.3.0.
       def dup_or_share(value)
         case value
-        when Module then value
-        else value.dup
+        when Module, Singleton, Method, UnboundMethod, Encoding, Thread, Queue, ConditionVariable, Ractor then value
+        else value.respond_to?(:dup) ? value.dup : value
         end
-      rescue TypeError
-        value
-      rescue NoMethodError => e
-        raise unless %i[dup initialize_copy].include?(e.name)
-
-        value
       end
     end
   end

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require "singleton"
+require "delegate"
 
 RSpec.describe Stroma::Settings::Setting do
   let(:setting) { described_class.new }
@@ -237,17 +237,41 @@ RSpec.describe Stroma::Settings::Setting do
       expect(copy[:model]).to be(model)
     end
 
-    it "shares a queue" do
+    it "shares a queue, a sized queue and a condition variable", :aggregate_failures do
       queue = Queue.new
+      sized_queue = SizedQueue.new(1)
+      condition = ConditionVariable.new
       setting[:queue] = queue
+      setting[:sized_queue] = sized_queue
+      setting[:condition] = condition
 
       expect(copy[:queue]).to be(queue)
+      expect(copy[:sized_queue]).to be(sized_queue)
+      expect(copy[:condition]).to be(condition)
     end
 
-    it "shares a thread" do
+    it "shares a thread and a ractor", :aggregate_failures do
       setting[:thread] = Thread.current
+      setting[:ractor] = Ractor.current
 
       expect(copy[:thread]).to be(Thread.current)
+      expect(copy[:ractor]).to be(Ractor.current)
+    end
+
+    it "shares a method and an unbound method", :aggregate_failures do
+      handler = "stroma".method(:upcase)
+      unbound_handler = String.instance_method(:upcase)
+      setting[:handler] = handler
+      setting[:unbound_handler] = unbound_handler
+
+      expect(copy[:handler]).to be(handler)
+      expect(copy[:unbound_handler]).to be(unbound_handler)
+    end
+
+    it "shares an encoding" do
+      setting[:encoding] = Encoding::UTF_8
+
+      expect(copy[:encoding]).to be(Encoding::UTF_8)
     end
 
     it "shares a singleton instance" do
@@ -280,6 +304,14 @@ RSpec.describe Stroma::Settings::Setting do
       setting[:connection] = connection
 
       expect(copy[:connection]).to be(connection)
+    end
+
+    it "copies a delegator together with its target" do
+      setting[:list] = SimpleDelegator.new([1])
+
+      copy[:list] << 2
+
+      expect(setting[:list]).to eq([1])
     end
 
     it "keeps the default block of a nested hash", :aggregate_failures do
@@ -339,6 +371,23 @@ RSpec.describe Stroma::Settings::Setting do
       setting[:broken] = Class.new { def initialize_copy(_original) = nil.missing_method }.new
 
       expect { copy }.to raise_error(NoMethodError, /missing_method/)
+    end
+
+    it "raises NoMethodError when a value fails to copy a queue it holds" do
+      setting[:worker] = Class.new do
+        def initialize = @jobs = Queue.new
+        def initialize_copy(_original) = @jobs = @jobs.dup
+      end.new
+
+      expect { copy }.to raise_error(NoMethodError, /initialize_copy/)
+    end
+
+    it "raises TypeError when a value raises it while copying itself" do
+      setting[:connection] = Class.new do
+        def initialize_copy(_original) = raise(TypeError, "cannot copy a connection")
+      end.new
+
+      expect { copy }.to raise_error(TypeError, "cannot copy a connection")
     end
   end
 

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "forwardable"
+require "singleton"
 require "zeitwerk"
 
 loader = Zeitwerk::Loader.for_gem
