@@ -24,7 +24,6 @@ module Stroma
     # ## Integration
     #
     # Created by DSL::Generator's extensions method.
-    # Cached as @stroma_hooks_factory on each service class.
     class Factory
       # Creates a new factory for registering hooks.
       #
@@ -37,41 +36,38 @@ module Stroma
 
       # Registers one or more before hooks for a target key.
       #
-      # @param key [Symbol] The registry key to hook before
+      # @param key [Symbol, String] The registry key to hook before
       # @param extensions [Array<Module>] Extension modules to include
       # @raise [Exceptions::UnknownHookTarget] If key is not registered
+      # @raise [Exceptions::InvalidExtension] If an extension is a Class or not a Module
       # @return [void]
       #
       # @example
       #   before :actions, ValidationModule, AuthorizationModule
       def before(key, *extensions)
-        validate_key!(key)
-        extensions.each { |extension| @hooks.add(:before, key, extension) }
+        target_key = resolve_key!(key)
+        extensions.each { |extension| @hooks.add(:before, target_key, extension) }
       end
 
       # Registers one or more after hooks for a target key.
       #
-      # @param key [Symbol] The registry key to hook after
+      # @param key [Symbol, String] The registry key to hook after
       # @param extensions [Array<Module>] Extension modules to include
       # @raise [Exceptions::UnknownHookTarget] If key is not registered
+      # @raise [Exceptions::InvalidExtension] If an extension is a Class or not a Module
       # @return [void]
       #
       # @example
       #   after :outputs, LoggingModule, AuditModule
       def after(key, *extensions)
-        validate_key!(key)
-        extensions.each { |extension| @hooks.add(:after, key, extension) }
+        target_key = resolve_key!(key)
+        extensions.each { |extension| @hooks.add(:after, target_key, extension) }
       end
 
       private
 
-      # Validates that the key exists in the matrix's registry.
-      #
-      # @param key [Symbol] The key to validate
-      # @raise [Exceptions::UnknownHookTarget] If key is not registered
-      # @return [void]
-      def validate_key!(key)
-        return if @matrix.key?(key)
+      def resolve_key!(key)
+        return key.to_sym if key.respond_to?(:to_sym) && @matrix.key?(key)
 
         raise Exceptions::UnknownHookTarget,
               "Unknown hook target #{key.inspect} for #{@matrix.name.inspect}. " \

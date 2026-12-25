@@ -44,6 +44,23 @@ RSpec.describe Stroma::Registry do
       expect { registry.register(:inputs, Module.new) }.to raise_error(Stroma::Exceptions::KeyAlreadyRegistered)
     end
 
+    { "nil" => nil, "an array of modules" => [Module.new], "an instance" => Object.new }.each do |name, extension|
+      it "raises InvalidExtension for #{name}" do
+        expect { registry.register(:inputs, extension) }.to raise_error(
+          Stroma::Exceptions::InvalidExtension,
+          "Extension for :inputs in :test must be a module, got #{extension.inspect} (#{extension.class})"
+        )
+      end
+    end
+
+    it "accepts a class" do
+      extension = Class.new
+      registry.register(:inputs, extension)
+      registry.finalize!
+
+      expect(registry.entries.map(&:extension)).to eq([extension])
+    end
+
     it "raises RegistryFrozen when finalized" do
       registry.finalize!
 

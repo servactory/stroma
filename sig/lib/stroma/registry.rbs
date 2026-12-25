@@ -21,6 +21,10 @@ module Stroma
 
     private
 
+    def ensure_key_available!: (Symbol key) -> void
+
+    def ensure_module!: (Symbol key, untyped extension) -> void
+
     def ensure_finalized!: () -> void
   end
 end

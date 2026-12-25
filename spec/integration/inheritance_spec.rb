@@ -75,6 +75,29 @@ RSpec.describe "Inheritance" do
   end
 
   describe "hooks" do
+    it "applies hooks declared with string keys to a child" do
+      before_hook = Module.new
+      after_hook = Module.new
+      base_class.class_eval do
+        extensions do
+          before "inputs", before_hook
+          after "inputs", after_hook
+        end
+      end
+
+      child = Class.new(base_class)
+
+      expect(ancestors_below(base_class, child)).to eq([child, before_hook, inputs, after_hook])
+    end
+
+    it "applies a hook that is an instance of a Module subclass" do
+      hook = Class.new(Module).new
+      base_class.class_eval { extensions { before :inputs, hook } }
+      child = Class.new(base_class)
+
+      expect(ancestors_below(base_class, child)).to eq([child, hook, inputs])
+    end
+
     it "applies a hook declared after a child was created to later children only", :aggregate_failures do
       late_hook = Module.new
       existing_child = Class.new(base_class)

@@ -74,7 +74,7 @@ module Stroma
       @name = name.to_sym
       @registry = Registry.new(@name)
 
-      instance_eval(&block) if block_given?
+      instance_eval(&block) if block
       @registry.finalize!
       @dsl = DSL::Generator.call(self)
       freeze
@@ -82,7 +82,7 @@ module Stroma
 
     # Registers a DSL module with the given key.
     #
-    # @param key [Symbol] The registry key
+    # @param key [Symbol, String] The registry key
     # @param extension [Module] The DSL module to register
     # @return [void]
     def register(key, extension)
@@ -105,7 +105,7 @@ module Stroma
 
     # Checks if a key is registered.
     #
-    # @param key [Symbol] The key to check
+    # @param key [Symbol, String] The key to check
     # @return [Boolean] true if the key is registered
     def key?(key)
       registry.key?(key)

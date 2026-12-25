@@ -45,6 +45,7 @@ module Stroma
     # @param extension [Module] The DSL module to register
     # @raise [Exceptions::RegistryFrozen] If registry is finalized
     # @raise [Exceptions::KeyAlreadyRegistered] If key already exists
+    # @raise [Exceptions::InvalidExtension] If extension is not a Module
     # @return [void]
     def register(key, extension)
       if @finalized
@@ -53,10 +54,8 @@ module Stroma
       end
 
       key = key.to_sym
-      if @entries.any? { |e| e.key == key }
-        raise Exceptions::KeyAlreadyRegistered,
-              "Key #{key.inspect} already registered in #{@matrix_name.inspect}"
-      end
+      ensure_key_available!(key)
+      ensure_module!(key, extension)
 
       @entries << Entry.new(key:, extension:)
     end
@@ -103,6 +102,21 @@ module Stroma
     end
 
     private
+
+    def ensure_key_available!(key)
+      return if @entries.none? { |entry| entry.key == key }
+
+      raise Exceptions::KeyAlreadyRegistered,
+            "Key #{key.inspect} already registered in #{@matrix_name.inspect}"
+    end
+
+    def ensure_module!(key, extension)
+      return if extension.is_a?(Module)
+
+      raise Exceptions::InvalidExtension,
+            "Extension for #{key.inspect} in #{@matrix_name.inspect} must be a module, " \
+            "got #{extension.inspect} (#{extension.class})"
+    end
 
     # Ensures the registry is finalized.
     #

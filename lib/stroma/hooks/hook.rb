@@ -45,10 +45,17 @@ module Stroma
       # @param target_key [Symbol] Registry key to hook into
       # @param extension [Module] Extension module to include
       # @raise [Exceptions::InvalidHookType] If type is invalid
+      # @raise [Exceptions::InvalidExtension] If extension is a Class or not a Module
       def initialize(type:, target_key:, extension:)
         unless VALID_HOOK_TYPES.include?(type)
           raise Exceptions::InvalidHookType,
                 "Invalid hook type: #{type.inspect}. Valid types: #{VALID_HOOK_TYPES.map(&:inspect).join(', ')}"
+        end
+
+        unless extension.is_a?(Module) && !extension.is_a?(Class)
+          raise Exceptions::InvalidExtension,
+                "Extension for #{type} #{target_key.inspect} must be a module, " \
+                "got #{extension.inspect} (#{extension.class})"
         end
 
         super
