@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe "Inheritance" do
+RSpec.describe Stroma do
   let(:inputs) { Module.new }
 
   let(:matrix) do

@@ -14,7 +14,7 @@ module Stroma
         @matrix = matrix
       end
 
-      def generate # rubocop:disable Metrics/AbcSize, Metrics/MethodLength -- counts the generated methods
+      def generate # rubocop:disable Metrics/AbcSize, Metrics/MethodLength
         matrix = @matrix
         class_methods = build_class_methods
 
@@ -52,7 +52,7 @@ module Stroma
 
       private
 
-      def build_class_methods # rubocop:disable Metrics/MethodLength, Metrics/AbcSize -- counts the generated methods
+      def build_class_methods # rubocop:disable Metrics/MethodLength, Metrics/AbcSize
         Module.new do
           attr_reader :stroma_matrix
 

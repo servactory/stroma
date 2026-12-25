@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe "Hook order" do
+RSpec.describe Stroma do
   let(:inputs) { named_module("inputs") }
   let(:outputs) { named_module("outputs") }
 

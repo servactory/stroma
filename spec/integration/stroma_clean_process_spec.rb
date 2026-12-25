@@ -3,7 +3,7 @@
 require "open3"
 require "rbconfig"
 
-RSpec.describe "Stroma in a clean Ruby process" do
+RSpec.describe Stroma do
   def run_ruby(script)
     load_path = [File.expand_path("../../lib", __dir__), *Gem.loaded_specs.fetch("zeitwerk").full_require_paths]
 
