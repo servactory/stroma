@@ -7,9 +7,9 @@ module Stroma
 
     # A module to place before or after an entry, with the key of that entry.
     #
-    # @param type [Symbol] `:before` or `:after`
-    # @param target_key [Symbol]
-    # @param extension [Module]
+    # @attr_reader type [Symbol] `:before` or `:after`
+    # @attr_reader target_key [Symbol]
+    # @attr_reader extension [Module]
     Hook = Data.define(:type, :target_key, :extension) do
       def initialize(type:, target_key:, extension:)
         unless VALID_HOOK_TYPES.include?(type)

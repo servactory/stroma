@@ -7,6 +7,16 @@ module Stroma
     class Collection
       extend Forwardable
 
+      # @!method each
+      #   @yieldparam hook [Hook]
+      #   @return [Set<Hook>]
+      # @!method map
+      #   @yieldparam hook [Hook]
+      #   @return [Array<Object>]
+      # @!method size
+      #   @return [Integer]
+      # @!method empty?
+      #   @return [Boolean]
       def_delegators :@collection, :each, :map, :size, :empty?
 
       def initialize(collection = Set.new)

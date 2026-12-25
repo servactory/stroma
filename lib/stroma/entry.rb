@@ -3,7 +3,7 @@
 module Stroma
   # A module registered in a {Matrix}, with its key.
   #
-  # @param key [Symbol]
-  # @param extension [Module]
+  # @attr_reader key [Symbol]
+  # @attr_reader extension [Module]
   Entry = Data.define(:key, :extension)
 end

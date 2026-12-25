@@ -11,6 +11,20 @@ module Stroma
     class Collection
       extend Forwardable
 
+      # @!method each
+      #   @yieldparam key [Symbol]
+      #   @yieldparam settings [RegistrySettings]
+      #   @return [Hash{Symbol => RegistrySettings}]
+      # @!method keys
+      #   @return [Array<Symbol>]
+      # @!method size
+      #   @return [Integer]
+      # @!method empty?
+      #   @return [Boolean]
+      # @!method map
+      #   @yieldparam key [Symbol]
+      #   @yieldparam settings [RegistrySettings]
+      #   @return [Array<Object>]
       def_delegators :@storage, :each, :keys, :size, :empty?, :map
 
       def initialize(storage = {})

@@ -2,11 +2,34 @@
 
 module Stroma
   module Settings
-    # Settings of one extension: `stroma.settings[:actions][:authorization]`. Options are read and written
-    # with `[]` and `[]=`, as in a Hash.
+    # Settings of one extension: `stroma.settings[:actions][:authorization]`.
     class Setting
       extend Forwardable
 
+      # @!method [](key)
+      #   @param key [Symbol] name of an option; a string is not converted
+      #   @return [Object, nil]
+      # @!method []=(key, value)
+      #   @param key [Symbol] name of an option; a string is not converted
+      #   @param value [Object]
+      #   @return [Object]
+      # @!method key?(key)
+      #   @param key [Symbol] name of an option; a string is not converted
+      #   @return [Boolean]
+      # @!method keys
+      #   @return [Array<Symbol>]
+      # @!method each
+      #   @yieldparam key [Symbol]
+      #   @yieldparam value [Object]
+      #   @return [Hash{Symbol => Object}]
+      # @!method empty?
+      #   @return [Boolean]
+      # @!method size
+      #   @return [Integer]
+      # @!method map
+      #   @yieldparam key [Symbol]
+      #   @yieldparam value [Object]
+      #   @return [Array<Object>]
       def_delegators :@data, :[], :[]=, :key?, :keys, :each, :empty?, :size, :map
 
       def initialize(data = {})
@@ -23,7 +46,7 @@ module Stroma
         deep_dup(@data)
       end
 
-      # Looks `key` up as given, then as a symbol. `[]` and `key?` look it up only as given.
+      # Looks `key` up as given, then as a symbol.
       #
       # @param key [Symbol, String] name of an option
       # @return [Object] the option or the default

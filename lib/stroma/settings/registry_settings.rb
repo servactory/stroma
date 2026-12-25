@@ -6,6 +6,20 @@ module Stroma
     class RegistrySettings
       extend Forwardable
 
+      # @!method each
+      #   @yieldparam key [Symbol]
+      #   @yieldparam setting [Setting]
+      #   @return [Hash{Symbol => Setting}]
+      # @!method keys
+      #   @return [Array<Symbol>]
+      # @!method size
+      #   @return [Integer]
+      # @!method empty?
+      #   @return [Boolean]
+      # @!method map
+      #   @yieldparam key [Symbol]
+      #   @yieldparam setting [Setting]
+      #   @return [Array<Object>]
       def_delegators :@storage, :each, :keys, :size, :empty?, :map
 
       def initialize(storage = {})
