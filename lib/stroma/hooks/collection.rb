@@ -4,6 +4,13 @@ module Stroma
   module Hooks
     # Hooks of one class, returned by `stroma.hooks`. Hooks copied from the parent come first, then those
     # of the class in declaration order. Adding the same hook again changes nothing.
+    #
+    # @example
+    #   hooks = ApplicationService.stroma.hooks
+    #   hooks.before(:actions).map(&:extension) # => [Authorization]
+    #   hooks.add(:after, :actions, Audit)
+    #   hooks.after(:actions).map(&:extension) # => [Audit]
+    #   hooks.size # => 2
     class Collection
       extend Forwardable
 
@@ -19,10 +26,13 @@ module Stroma
       #   @return [Boolean]
       def_delegators :@collection, :each, :map, :size, :empty?
 
+      # @param collection [Set<Hook>] used as it is, not copied: {#add} changes it
       def initialize(collection = Set.new)
         @collection = collection
       end
 
+      # @param original [Collection]
+      # @return [void]
       def initialize_copy(original)
         super
         @collection = original.collection.dup

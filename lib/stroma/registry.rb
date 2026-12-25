@@ -3,16 +3,33 @@
 module Stroma
   # Entries of one {Matrix}. Accepts them until {#finalize!} and can be read only after it.
   #
+  # The matrix creates its registry, fills it and finalizes it. Outside Stroma use {Matrix#entries},
+  # {Matrix#keys} and {Matrix#key?} instead.
+  #
+  # @example
+  #   registry = Stroma::Registry.new(:my_lib)
+  #   registry.register(:inputs, Inputs::DSL)
+  #   registry.finalize!
+  #   registry.keys # => [:inputs]
+  #
   # @api private
   class Registry
+    # @return [Symbol] shown in error messages
     attr_reader :matrix_name
 
+    # @param matrix_name [Symbol, String]
     def initialize(matrix_name)
       @matrix_name = matrix_name.to_sym
       @entries = []
       @finalized = false
     end
 
+    # @param key [Symbol, String] stored as a symbol
+    # @param extension [Module]
+    # @return [void]
+    # @raise [Exceptions::RegistryFrozen] after {#finalize!}
+    # @raise [Exceptions::KeyAlreadyRegistered] if `key` is taken
+    # @raise [Exceptions::InvalidExtension] if `extension` is neither a module nor a class
     def register(key, extension)
       if @finalized
         raise Exceptions::RegistryFrozen,
@@ -26,6 +43,9 @@ module Stroma
       @entries << Entry.new(key:, extension:)
     end
 
+    # Closes the registration and allows reading. A repeated call does nothing.
+    #
+    # @return [void]
     def finalize!
       return if @finalized
 
@@ -34,16 +54,23 @@ module Stroma
       @finalized = true
     end
 
+    # @return [Array<Entry>] in registration order, frozen
+    # @raise [Exceptions::RegistryNotFinalized] before {#finalize!}
     def entries
       ensure_finalized!
       @entries
     end
 
+    # @return [Array<Symbol>] in registration order, frozen
+    # @raise [Exceptions::RegistryNotFinalized] before {#finalize!}
     def keys
       ensure_finalized!
       @keys
     end
 
+    # @param key [Symbol, String]
+    # @return [Boolean]
+    # @raise [Exceptions::RegistryNotFinalized] before {#finalize!}
     def key?(key)
       ensure_finalized!
       @keys.include?(key.to_sym)

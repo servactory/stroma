@@ -1,7 +1,11 @@
 # frozen_string_literal: true
 
 module Stroma
-  # The DSL modules of one library, registered under keys.
+  # The DSL modules of one library, registered under keys. Keys belong to one matrix: two libraries can use
+  # the same key for different modules.
+  #
+  # A class works with one matrix. Including the DSL of another one replaces the first, and `stroma.hooks` and
+  # `stroma.settings` of the class become empty.
   #
   # @example
   #   module MyLib
@@ -17,8 +21,11 @@ module Stroma
   #   end
   class Matrix
     class << self
-      # The block registers modules with {#register}. It runs through `instance_eval`: methods and instance
-      # variables of the surrounding object are out of reach.
+      # Runs the block, closes the registration, builds {#dsl} and freezes the matrix. Inside the block call
+      # only {#register}: {#entries}, {#keys} and {#key?} raise there, and {#dsl} is `nil`.
+      #
+      # The block runs through `instance_eval`: methods and instance variables of the surrounding object are
+      # out of reach.
       #
       # @param name [Symbol, String] shown in error messages and in `ancestors`, does not have to be unique
       # @return [Matrix] a frozen matrix
@@ -37,9 +44,15 @@ module Stroma
     # of the class), `stroma_matrix` (this matrix) and the private `extensions` (runs its block in
     # a {Hooks::Factory}).
     #
+    # It also adds `inherited`, which gives every subclass the matrix and a copy of the hooks and settings.
+    # If the base class defines its own `inherited` without `super`, subclasses get none of them.
+    #
     # @return [Module]
     attr_reader :dsl
 
+    # Does the same as {.define}.
+    #
+    # @param name [Symbol, String]
     def initialize(name, &block)
       @name = name.to_sym
       @registry = Registry.new(@name)
@@ -50,7 +63,8 @@ module Stroma
       freeze
     end
 
-    # The module registered last is the highest in the ancestors.
+    # Adds a module to the DSL of the library. Call it inside the {.define} block. The module registered last
+    # is the highest in the ancestors.
     #
     # Stroma calls `extension.included` for the class that includes {#dsl} and can call it again for subclasses,
     # so it must be safe to repeat. `extension` itself is added to the ancestors only in subclasses of a class

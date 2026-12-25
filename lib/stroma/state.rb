@@ -19,6 +19,8 @@ module Stroma
       @settings = Settings::Collection.new
     end
 
+    # @param original [State]
+    # @return [void]
     def initialize_copy(original)
       super
       @hooks = original.hooks.dup

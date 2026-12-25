@@ -4,7 +4,11 @@ module Stroma
   module Hooks
     # `self` inside the `extensions` block. Hooks take effect in subclasses created after the block has run,
     # not in the class itself or its existing subclasses. A module that is already in the ancestors
-    # stays where it is.
+    # stays where it is. `stroma.hooks` returns what has been declared.
+    #
+    # Stroma calls `included` of a hook module for every subclass that has the hook, after copying the settings
+    # of the parent. A default assigned there overwrites the inherited value: assign it only if the option
+    # is missing.
     #
     # @example
     #   class ApplicationService < MyLib::Base
@@ -13,7 +17,12 @@ module Stroma
     #       after :actions, Audit, Notify
     #     end
     #   end
+    #
+    #   class DeleteUser < ApplicationService; end
+    #   DeleteUser.ancestors.take(5) # => [DeleteUser, Authorization, Actions::DSL, Audit, Notify]
     class Factory
+      # @param hooks [Collection] receives the declared hooks
+      # @param matrix [Matrix] the keys that hooks can refer to
       def initialize(hooks, matrix)
         @hooks = hooks
         @matrix = matrix

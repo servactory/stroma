@@ -4,18 +4,32 @@ module Stroma
   module DSL
     # Builds the module that {Matrix#dsl} returns.
     #
+    # A class that includes this module does not get the registered modules as ancestors: only their `included`
+    # is called. {Hooks::Applier} includes them later, in subclasses that have hooks.
+    #
+    # The class gets these methods:
+    # - `stroma_matrix`: the matrix, the same object in all subclasses.
+    # - `stroma`: the {State}, a separate one in every class.
+    # - `extensions`, private: runs its block in a {Hooks::Factory}.
+    # - `inherited`: gives a subclass the matrix and a copy of the state, then applies the hooks.
+    # - `dup` and `clone`: give the copied class a state of its own.
+    #
     # @api private
     class Generator
       class << self
+        # @param matrix [Matrix]
+        # @return [Module] a new module on every call
         def call(matrix)
           new(matrix).generate
         end
       end
 
+      # @param matrix [Matrix]
       def initialize(matrix)
         @matrix = matrix
       end
 
+      # @return [Module]
       def generate # rubocop:disable Metrics/AbcSize, Metrics/MethodLength
         matrix = @matrix
         class_methods = build_class_methods
@@ -66,6 +80,7 @@ module Stroma
             super
             child.instance_variable_set(:@stroma_matrix, stroma_matrix)
             child.instance_variable_set(:@stroma, stroma.dup)
+            # Goes last: `included` of an entry or a hook can read and change the settings of the subclass.
             Hooks::Applier.apply!(child, child.stroma.hooks, stroma_matrix)
           end
 

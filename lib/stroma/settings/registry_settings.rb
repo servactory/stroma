@@ -2,7 +2,14 @@
 
 module Stroma
   module Settings
-    # Settings of all extensions of one entry: `stroma.settings[:actions]`.
+    # Settings of all extensions of one entry: `stroma.settings[:actions]`. This is the middle one of the three
+    # levels of {Collection}.
+    #
+    # @example
+    #   actions = stroma.settings[:actions]
+    #   actions[:authorization][:method_name] = :admin?
+    #   actions.keys # => [:authorization]
+    #   actions.to_h # => { authorization: { method_name: :admin? } }
     class RegistrySettings
       extend Forwardable
 
@@ -22,16 +29,21 @@ module Stroma
       #   @return [Array<Object>]
       def_delegators :@storage, :each, :keys, :size, :empty?, :map
 
+      # @param storage [Hash{Symbol => Setting}] used as it is, not copied
       def initialize(storage = {})
         @storage = storage
       end
 
+      # Copies the nested settings too, by the rules of {Setting}.
+      #
+      # @param original [RegistrySettings]
+      # @return [void]
       def initialize_copy(original)
         super
         @storage = original.storage.transform_values(&:dup)
       end
 
-      # Reading a missing key creates it.
+      # Reading a missing key creates it, so {#keys}, {#size} and {#empty?} include keys that were only read.
       #
       # @param extension_name [Symbol, String] any name the extension uses for its settings
       # @return [Setting]
@@ -39,7 +51,7 @@ module Stroma
         @storage[extension_name.to_sym] ||= Setting.new
       end
 
-      # @return [Hash{Symbol => Hash{Symbol => Object}}] a copy, nested hashes, arrays and strings included
+      # @return [Hash{Symbol => Hash{Symbol => Object}}] a copy, made by the rules of {Setting}
       def to_h
         @storage.transform_values(&:to_h)
       end

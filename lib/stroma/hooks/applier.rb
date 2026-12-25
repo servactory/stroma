@@ -2,22 +2,38 @@
 
 module Stroma
   module Hooks
-    # Adds the hooks of a new subclass to its ancestors, together with the entries if they are missing there.
+    # Adds the hooks of a new subclass to its ancestors. The `inherited` method that {DSL::Generator} builds
+    # calls it for every subclass.
+    #
+    # The result depends on the subclass:
+    # - It has no hooks: nothing is included.
+    # - It has hooks, but some entries are not in its ancestors: all entries are included, each between
+    #   its hooks.
+    # - Its parent already has the entries: only the hooks are included. Those the parent has stay where they
+    #   are, the others go above everything the subclass inherits.
     #
     # @api private
     class Applier
       class << self
+        # A repeated call leaves the ancestors as they are, but calls `included` of the hook modules again.
+        #
+        # @param target_class [Class] the new subclass, changed in place
+        # @param hooks [Collection]
+        # @param matrix [Matrix]
+        # @return [void]
         def apply!(target_class, hooks, matrix)
           new(target_class, hooks, matrix).apply!
         end
       end
 
+      # @param (see .apply!)
       def initialize(target_class, hooks, matrix)
         @target_class = target_class
         @hooks = hooks
         @matrix = matrix
       end
 
+      # @return [void]
       def apply!
         # Without hooks the entries stay out of the ancestors too.
         return if @hooks.empty?

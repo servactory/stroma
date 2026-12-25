@@ -2,7 +2,20 @@
 
 module Stroma
   module Settings
-    # Settings of one extension: `stroma.settings[:actions][:authorization]`.
+    # Options of one extension: `stroma.settings[:actions][:authorization]`. Their names are not declared
+    # anywhere: a misspelled name reads as `nil`. {#fetch} without a default raises KeyError for it.
+    #
+    # A subclass gets a copy. Hashes, arrays and strings are copied at every level of nesting. Classes, modules,
+    # `Singleton` instances, methods, encodings, threads, ractors, queues and condition variables are shared
+    # with the parent. Any other object is copied with its own `dup`; if that raises, so does the definition of
+    # the subclass.
+    #
+    # @example
+    #   setting = stroma.settings[:actions][:authorization]
+    #   setting[:method_name] = :admin?
+    #   setting[:method_name]      # => :admin?
+    #   setting[:method]           # => nil
+    #   setting.key?(:method_name) # => true
     class Setting
       extend Forwardable
 
@@ -32,16 +45,19 @@ module Stroma
       #   @return [Array<Object>]
       def_delegators :@data, :[], :[]=, :key?, :keys, :each, :empty?, :size, :map
 
+      # @param data [Hash{Symbol => Object}] used as it is, not copied
       def initialize(data = {})
         @data = data
       end
 
+      # @param original [Setting]
+      # @return [void]
       def initialize_copy(original)
         super
         @data = deep_dup(original.data)
       end
 
-      # @return [Hash{Symbol => Object}] a copy, nested hashes, arrays and strings included
+      # @return [Hash{Symbol => Object}] a copy, made like the one for a subclass
       def to_h
         deep_dup(@data)
       end
@@ -49,12 +65,16 @@ module Stroma
       # Looks `key` up as given, then as a symbol.
       #
       # @param key [Symbol, String] name of an option
+      # @yieldparam key [Symbol] the missing name
       # @return [Object] the option or the default
       # @raise [KeyError] if the option is missing and no default is given
       #
       # @example
-      #   setting.fetch(:method_name, :default_method)
-      #   setting.fetch(:method_name) { :computed_default }
+      #   setting = stroma.settings[:actions][:retryable]
+      #   setting.fetch(:attempts, 3)            # => 3
+      #   setting.fetch(:attempts) { |key| key } # => :attempts
+      #   setting.fetch(:attempts)
+      #   # raises KeyError: key not found: :attempts
       def fetch(key, ...)
         key = key.to_sym if !@data.key?(key) && key.respond_to?(:to_sym)
         # Steep cannot choose an overload of `Hash#fetch` for arguments forwarded with `...`.
