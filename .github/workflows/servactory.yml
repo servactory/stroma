@@ -1,0 +1,42 @@
+name: Servactory
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rspec:
+    name: Servactory main
+    runs-on: ubuntu-latest
+    env:
+      BUNDLE_GEMFILE: ${{ github.workspace }}/stroma/gemfiles/servactory.gemfile
+
+    steps:
+      - name: Checkout Stroma
+        uses: actions/checkout@v6
+        with:
+          path: stroma
+
+      - name: Checkout Servactory
+        uses: actions/checkout@v6
+        with:
+          repository: servactory/servactory
+          path: servactory
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "4.0"
+          bundler-cache: true
+
+      - name: RSpec
+        working-directory: servactory
+        run: bundle exec rspec
