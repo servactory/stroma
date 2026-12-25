@@ -19,6 +19,18 @@
   <a href="https://www.ruby-lang.org"><img src="https://img.shields.io/badge/Ruby-3.3+-red" alt="Ruby version"></a>
 </p>
 
+<!--
+## 📚 Documentation
+
+See [stroma.servactory.com](https://stroma.servactory.com) for documentation, including:
+
+- Architecture overview
+- Registry and DSL modules
+- Hooks and extensions
+- Settings hierarchy
+- API reference
+-->
+
 ## 💡 Why Stroma?
 
 Stroma gives library authors a way to compose a DSL from modules and let users extend it:
