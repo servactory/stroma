@@ -26,10 +26,12 @@ module Stroma
         super
       end
 
+      # @return [Boolean]
       def before?
         type == :before
       end
 
+      # @return [Boolean]
       def after?
         type == :after
       end
