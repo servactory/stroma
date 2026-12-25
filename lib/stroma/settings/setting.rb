@@ -81,7 +81,7 @@ module Stroma
 
       # Fetches a value with optional default.
       #
-      # @param key [Symbol] The key to fetch
+      # @param key [Symbol, String] The key to fetch
       # @yield Optional block for default value
       # @return [Object] The fetched value or default
       #
@@ -90,7 +90,8 @@ module Stroma
       #   setting.fetch(:method_name) { :computed_default }
       def fetch(key, ...)
         key = key.to_sym if !@data.key?(key) && key.respond_to?(:to_sym)
-        @data.fetch(key, ...)
+        # Steep cannot choose an overload of `Hash#fetch` for arguments forwarded with `...`.
+        @data.fetch(key, ...) # steep:ignore UnresolvedOverloading
       end
 
       protected
