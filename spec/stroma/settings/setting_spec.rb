@@ -144,6 +144,10 @@ RSpec.describe Stroma::Settings::Setting do
 
       expect(setting.fetch(1)).to eq(:value)
     end
+
+    it "returns default for a missing key that cannot become a symbol" do
+      expect(setting.fetch(1, :default)).to eq(:default)
+    end
   end
 
   describe "#each" do
@@ -258,6 +262,24 @@ RSpec.describe Stroma::Settings::Setting do
       setting[:store] = store
 
       expect(copy[:store]).to be(store)
+    end
+
+    it "keeps the values of a singleton instance that is a hash" do
+      options = { enabled: true }
+      store = Class.new(Hash) { include Singleton }.instance
+      store[:options] = options
+      setting[:store] = store
+
+      setting.dup
+
+      expect(store[:options]).to be(options)
+    end
+
+    it "shares an object that has no dup method" do
+      connection = Class.new { undef_method :dup }.new
+      setting[:connection] = connection
+
+      expect(copy[:connection]).to be(connection)
     end
 
     it "keeps the default block of a nested hash", :aggregate_failures do

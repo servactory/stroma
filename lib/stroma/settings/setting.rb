@@ -52,6 +52,7 @@ module Stroma
 
       # A copied class is another class: `is_a?` and `rescue` no longer match the original.
       # Singleton and Thread instances raise TypeError on `dup`, and Queue has no `initialize_copy`.
+      # BasicObject has no `dup`.
       def dup_or_share(value)
         case value
         when Module then value
