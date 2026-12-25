@@ -283,7 +283,7 @@ ChargeCard → Transaction → Actions::DSL → Audit → Notify → Inputs::DSL
 
 ### Settings and inheritance
 
-A subclass copies the hooks and settings of its parent when it is created. Hashes, arrays and strings are copied at every level of nesting. Classes, modules and objects that cannot be duplicated are shared with the parent; any other object is copied with `dup`.
+A subclass copies the hooks and settings of its parent when it is created. Hashes, arrays and strings are copied at every level of nesting. Classes, modules, methods, threads and a few other kinds of objects are shared with the parent; any other object is copied with `dup`, and if `dup` raises, defining the subclass raises the same error.
 
 Stroma calls `included` of an extension on every subclass that gets the hook, after copying the settings. Assigning a default there would overwrite the inherited value, so set it only when it is missing:
 
