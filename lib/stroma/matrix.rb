@@ -30,7 +30,7 @@ module Stroma
       @name = name.to_sym
       @registry = Registry.new(@name)
 
-      instance_eval(&block) if block
+      instance_eval(&block) if block_given?
       @registry.finalize!
       @dsl = DSL::Generator.call(self)
       freeze
