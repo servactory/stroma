@@ -266,7 +266,7 @@ ChargeCard → Transaction → Actions::DSL → Audit → Notify → Inputs::DSL
 `Actions::DSL::InstanceMethods` holds the `call` that runs the steps, so every hook is outside it.
 
 - **`before` and `after` set a place in this chain, not a moment.** Either kind can run code on both sides of `super`. Code before `super` runs from left to right, code after it from right to left, which is why `notify` precedes `audit`.
-- **`before` hooks are outside `after` hooks.** Here `Notify` runs before the commit. To notify after it, declare `before :actions, Notify, Transaction`: of several hooks of one kind, the first declared is outermost.
+- **`before` hooks of a key are outside its `after` hooks.** Here `Notify` runs before the commit. To notify after it, declare `before :actions, Notify, Transaction`: of several hooks of one kind, the first declared is outermost.
 - **The last registered module is outermost.** `:actions` is registered after `:inputs`, so it and its hooks are outside `:inputs` and its hooks.
 - **Without `super` the chain stops.** Everything to the right is skipped, without an error. This also applies to a `call` defined in `ChargeCard`, which comes before every hook, and to one defined directly in `Actions::DSL`, which would cut off `Audit` and `Notify`.
 - **Hooks apply to subclasses created after the declaration.** `BillingService` itself and subclasses that already exist do not get them.
@@ -294,6 +294,26 @@ If your application defines a matrix itself:
 
 - Do not register modules from `app/` in a matrix defined outside the autoload paths: after a reload the matrix keeps the old modules. Keep the matrix in `app/` too, or move the modules out of the autoload paths.
 - Declare hooks in the body of the base class. In production, hooks declared in `after_initialize` miss the subclasses that eager loading has already created.
+
+### RBS
+
+The gem includes its signatures. `rbs collection install` finds them through `Gemfile.lock`, with no entry for Stroma in `rbs_collection.yaml`.
+
+Steep does not see the class methods that `include STROMA.dsl` adds. Declare them with `Stroma::DSL::_ClassMethods` in the base class and in every `ClassMethods` module that calls `stroma`:
+
+```rbs
+module MyLib
+  class Base
+    extend Stroma::DSL::_ClassMethods
+  end
+end
+
+module Authorization
+  module ClassMethods : Class, Stroma::DSL::_ClassMethods
+    def authorize_with: (Symbol method_name) -> void
+  end
+end
+```
 
 ## 💎 Projects Using Stroma
 
