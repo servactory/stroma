@@ -85,8 +85,11 @@ module Stroma
             def included(base)
               mtx = stroma_matrix
               base.extend(self::ClassMethods)
-              base.instance_variable_set(:@stroma_matrix, mtx)
-              base.instance_variable_set(:@stroma, State.new)
+
+              unless base.instance_variable_get(:@stroma_matrix).equal?(mtx)
+                base.instance_variable_set(:@stroma_matrix, mtx)
+                base.instance_variable_set(:@stroma, State.new)
+              end
 
               # Deferred inclusion: triggers `included` callback without `append_features`.
               # The callback runs ClassMethods/Workspace setup on base.
@@ -130,8 +133,7 @@ module Stroma
           private
 
           def extensions(&block)
-            @stroma_hooks_factory ||= Hooks::Factory.new(stroma.hooks, stroma_matrix)
-            @stroma_hooks_factory.instance_eval(&block)
+            Hooks::Factory.new(stroma.hooks, stroma_matrix).instance_eval(&block)
           end
         end
       end

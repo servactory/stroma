@@ -87,6 +87,16 @@ RSpec.describe Stroma::DSL::Generator do
       expect(calls).to eq([[:inputs, base_class], [:outputs, base_class]])
     end
 
+    it "runs again when the class includes the matrix again" do
+      dsl = matrix.dsl
+      base_class = Class.new { include dsl }
+      calls.clear
+
+      base_class.include(dsl)
+
+      expect(calls).to eq([[:inputs, base_class], [:outputs, base_class]])
+    end
+
     it "runs on each class that first receives the entries and not on its descendants" do
       dsl = matrix.dsl
       base_class = Class.new { include dsl }
@@ -364,6 +374,90 @@ RSpec.describe Stroma::DSL::Generator do
         expect(grandchild.ancestors).to include(inputs_dsl)
         expect(grandchild.ancestors).to include(outputs_dsl)
         expect(grandchild.ancestors).to include(auth_module)
+      end
+    end
+  end
+
+  describe "repeated include" do
+    let(:first_hook) { Module.new }
+    let(:second_hook) { Module.new }
+
+    let(:base_class) do
+      dsl = matrix.dsl
+      hook = first_hook
+      Class.new do
+        include dsl
+
+        extensions { before :inputs, hook }
+        stroma.settings[:inputs][:auth][:role] = :user
+      end
+    end
+
+    def declare_hook(target, key, hook)
+      target.class_eval { extensions { before key, hook } }
+    end
+
+    context "when a class includes the same matrix" do
+      before { base_class.include(matrix.dsl) }
+
+      it "keeps its hooks" do
+        expect(Class.new(base_class).ancestors).to include(first_hook)
+      end
+
+      it "keeps its settings" do
+        expect(base_class.stroma.settings.to_h).to eq({ inputs: { auth: { role: :user } } })
+      end
+
+      it "applies hooks declared afterwards" do
+        declare_hook(base_class, :outputs, second_hook)
+
+        expect(Class.new(base_class).ancestors).to include(second_hook)
+      end
+    end
+
+    context "when a subclass includes the matrix of its parent" do
+      let(:child_class) { Class.new(base_class) }
+
+      before { child_class.include(matrix.dsl) }
+
+      it "keeps the inherited hooks" do
+        expect(child_class.stroma.hooks.map(&:extension)).to eq([first_hook])
+      end
+
+      it "keeps the inherited settings" do
+        expect(child_class.stroma.settings.to_h).to eq({ inputs: { auth: { role: :user } } })
+      end
+
+      it "leaves the parent without the hooks and settings added to the subclass", :aggregate_failures do
+        declare_hook(child_class, :outputs, second_hook)
+        child_class.stroma.settings[:inputs][:auth][:role] = :admin
+
+        expect(base_class.stroma.hooks.map(&:extension)).to eq([first_hook])
+        expect(base_class.stroma.settings.to_h).to eq({ inputs: { auth: { role: :user } } })
+      end
+    end
+
+    context "when a class includes another matrix" do
+      let(:events_dsl) { Module.new }
+
+      let(:other_matrix) do
+        events = events_dsl
+        Stroma::Matrix.define(:other) { register :events, events }
+      end
+
+      before { base_class.include(other_matrix.dsl) }
+
+      it "starts with no hooks and no settings", :aggregate_failures do
+        expect(base_class.stroma.hooks).to be_empty
+        expect(base_class.stroma.settings).to be_empty
+      end
+
+      it "applies hooks declared for the keys of that matrix" do
+        declare_hook(base_class, :events, second_hook)
+        child_class = Class.new(base_class)
+
+        expect(child_class.ancestors.take_while { |mod| mod != base_class })
+          .to eq([child_class, second_hook, events_dsl])
       end
     end
   end
