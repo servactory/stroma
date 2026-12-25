@@ -10,5 +10,3 @@ loader.inflector.inflect(
 loader.setup
 
 module Stroma; end
-
-require "stroma/engine" if defined?(Rails::Engine)

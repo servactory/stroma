@@ -34,4 +34,11 @@ RSpec.describe "Stroma in a clean Ruby process" do
     expect(output).to eq("[true, 10]")
     expect(status).to be_success
   end
+
+  it "prints nothing and exits successfully when every file is eager loaded", :aggregate_failures do
+    output, status = run_ruby('require "stroma"; Zeitwerk::Loader.eager_load_all')
+
+    expect(output).to eq("")
+    expect(status).to be_success
+  end
 end
