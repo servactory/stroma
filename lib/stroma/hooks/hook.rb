@@ -2,68 +2,47 @@
 
 module Stroma
   module Hooks
-    # Valid hook types for Hook validation.
     VALID_HOOK_TYPES = %i[before after].freeze
     private_constant :VALID_HOOK_TYPES
 
-    # Immutable value object representing a hook configuration.
+    # A module to place before or after an entry, with the key of that entry. `stroma.hooks` returns the hooks
+    # of a class.
     #
-    # ## Purpose
+    # @example
+    #   hook = ApplicationService.stroma.hooks.before(:actions).first
+    #   hook.extension # => Authorization
+    #   hook.before?   # => true
     #
-    # Defines when and where an extension module should be included
-    # relative to a registered DSL module. Hook is immutable - once
-    # created, it cannot be modified.
-    #
-    # ## Attributes
-    #
-    # @!attribute [r] type
-    #   @return [Symbol] Either :before or :after
-    # @!attribute [r] target_key
-    #   @return [Symbol] Key of the DSL module to hook into (:inputs, :actions, etc.)
-    # @!attribute [r] extension
-    #   @return [Module] The module to include at the hook point
-    #
-    # ## Usage
-    #
-    # ```ruby
-    # hook = Stroma::Hooks::Hook.new(
-    #   type: :before,
-    #   target_key: :actions,
-    #   extension: MyExtension
-    # )
-    # hook.before?  # => true
-    # hook.after?   # => false
-    # ```
-    #
-    # ## Immutability
-    #
-    # Hook is a Data object - frozen and immutable after creation.
+    # @attr_reader type [Symbol] `:before` or `:after`
+    # @attr_reader target_key [Symbol]
+    # @attr_reader extension [Module]
     Hook = Data.define(:type, :target_key, :extension) do
-      # Initializes a new Hook with validation.
-      #
-      # @param type [Symbol] Hook type (:before or :after)
-      # @param target_key [Symbol] Registry key to hook into
-      # @param extension [Module] Extension module to include
-      # @raise [Exceptions::InvalidHookType] If type is invalid
+      # @param type [Symbol] `:before` or `:after`
+      # @param target_key [Symbol] not checked against a matrix
+      # @param extension [Module]
+      # @raise [Exceptions::InvalidHookType] if `type` is neither `:before` nor `:after`
+      # @raise [Exceptions::InvalidExtension] if `extension` is a class or not a module
       def initialize(type:, target_key:, extension:)
         unless VALID_HOOK_TYPES.include?(type)
           raise Exceptions::InvalidHookType,
                 "Invalid hook type: #{type.inspect}. Valid types: #{VALID_HOOK_TYPES.map(&:inspect).join(', ')}"
         end
 
+        unless extension.is_a?(Module) && !extension.is_a?(Class)
+          raise Exceptions::InvalidExtension,
+                "Extension for #{type} #{target_key.inspect} must be a module, " \
+                "got #{extension.inspect} (#{extension.class})"
+        end
+
         super
       end
 
-      # Checks if this is a before hook.
-      #
-      # @return [Boolean] true if type is :before
+      # @return [Boolean]
       def before?
         type == :before
       end
 
-      # Checks if this is an after hook.
-      #
-      # @return [Boolean] true if type is :after
+      # @return [Boolean]
       def after?
         type == :after
       end

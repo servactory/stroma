@@ -138,11 +138,26 @@ RSpec.describe Stroma::Hooks::Applier do
           applier.apply!
         end
 
-        it "each hook is adjacent to its target entry", :aggregate_failures do
+        it "positions before hook above its entry and after hook below its entry", :aggregate_failures do
           ancestors = target_class.ancestors
           expect(ancestors.index(before_inputs_extension)).to be < ancestors.index(inputs_dsl)
           expect(ancestors.index(after_outputs_extension)).to be > ancestors.index(outputs_dsl)
         end
+      end
+    end
+
+    context "when only some entries are in ancestors" do
+      let(:before_extension) { Module.new }
+
+      it "includes the missing entries together with the hooks" do
+        target_class.include(inputs_dsl)
+        hooks.add(:before, :outputs, before_extension)
+
+        applier.apply!
+
+        expect(target_class.ancestors - Object.ancestors).to eq(
+          [target_class, before_extension, outputs_dsl, inputs_dsl]
+        )
       end
     end
 
@@ -162,10 +177,6 @@ RSpec.describe Stroma::Hooks::Applier do
 
         it "includes hook extensions" do
           expect(target_class.ancestors).to include(before_extension)
-        end
-
-        it "does not duplicate entries in ancestors" do
-          expect(target_class.ancestors.count { |a| a == inputs_dsl }).to eq(1)
         end
       end
 

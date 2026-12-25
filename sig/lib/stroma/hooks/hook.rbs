@@ -2,8 +2,7 @@ module Stroma
   module Hooks
     VALID_HOOK_TYPES: Array[Symbol]
 
-    # Note: Hook uses Data.define but RBS should NOT inherit from Data
-    # per RBS documentation for proper type checking
+    # Not `< Data`: core RBS declares `Data.new: () -> bot`, and Steep rejects Hook.new with arguments.
     class Hook
       attr_reader type: Symbol
       attr_reader target_key: Symbol

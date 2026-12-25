@@ -1,30 +1,13 @@
 # frozen_string_literal: true
 
 module Stroma
-  # Represents a registered DSL entry in the Stroma registry.
+  # A module registered in a {Matrix}, with its key. {Matrix#register} creates entries, {Matrix#entries}
+  # returns them.
   #
-  # ## Purpose
+  # @example
+  #   MyLib::Base.stroma_matrix.entries.map(&:key) # => [:inputs, :actions]
   #
-  # Immutable value object that holds information about a DSL module
-  # registered in the Stroma system. Each entry has a unique key
-  # and references a Module that will be included in service classes.
-  #
-  # ## Attributes
-  #
-  # - `key` (Symbol): Unique identifier for the DSL module (:inputs, :outputs, :actions)
-  # - `extension` (Module): The actual DSL module to be included
-  #
-  # ## Usage
-  #
-  # Entries are created internally by Registry.register:
-  #
-  # ```ruby
-  # Stroma::Registry.register(:inputs, MyInputsDSL)
-  # # Creates: Entry.new(key: :inputs, extension: MyInputsDSL)
-  # ```
-  #
-  # ## Immutability
-  #
-  # Entry is immutable (Data object) - once created, it cannot be modified.
+  # @attr_reader key [Symbol]
+  # @attr_reader extension [Module] the registered module
   Entry = Data.define(:key, :extension)
 end

@@ -2,29 +2,13 @@
 
 module Stroma
   module Exceptions
-    # Raised when attempting to modify a finalized registry
+    # Raised by {Matrix#register} after the {Matrix.define} block has finished. Register every module inside
+    # the block: a matrix cannot be opened again.
     #
-    # ## Purpose
-    #
-    # Indicates that the Stroma::Registry has been finalized and cannot accept
-    # new module registrations. The registry is finalized once during gem
-    # initialization and remains immutable thereafter.
-    #
-    # ## Usage
-    #
-    # Raised when attempting to register modules after finalize!:
-    #
-    # ```ruby
-    # Stroma::Registry.finalize!
-    # Stroma::Registry.register(:custom, CustomModule)
-    # # Raises: Stroma::Exceptions::RegistryFrozen
-    # ```
-    #
-    # ## Integration
-    #
-    # This exception typically indicates a programming error - module
-    # registration should only occur during application boot, before
-    # any service classes are defined.
+    # @example
+    #   STROMA = Stroma::Matrix.define(:my_lib) { register :inputs, Inputs::DSL }
+    #   STROMA.register(:actions, Actions::DSL)
+    #   # raises RegistryFrozen: Registry for :my_lib is finalized
     class RegistryFrozen < Base
     end
   end

@@ -2,82 +2,56 @@
 
 module Stroma
   module Settings
-    # Collection of Setting objects for one registry key.
+    # Settings of all extensions of one entry: `stroma.settings[:actions]`. This is the middle one of the three
+    # levels of {Collection}.
     #
-    # ## Purpose
-    #
-    # Groups extension settings by registry key (e.g., :actions).
-    # Provides auto-vivifying access to individual Setting objects.
-    # This is the middle layer in the settings hierarchy.
-    #
-    # ## Usage
-    #
-    # ```ruby
-    # settings = Stroma::Settings::RegistrySettings.new
-    # settings[:authorization][:method_name] = :authorize
-    # settings[:transactional][:enabled] = true
-    #
-    # settings.keys   # => [:authorization, :transactional]
-    # settings.empty? # => false
-    # ```
-    #
-    # ## Integration
-    #
-    # Used by Collection as second-level container.
-    # Properly duplicated during class inheritance via initialize_dup.
+    # @example
+    #   actions = stroma.settings[:actions]
+    #   actions[:authorization][:method_name] = :admin?
+    #   actions.keys # => [:authorization]
+    #   actions.to_h # => { authorization: { method_name: :admin? } }
     class RegistrySettings
       extend Forwardable
 
       # @!method each
-      #   Iterates over all extension settings.
-      #   @yield [name, setting] Each extension name and its Setting
+      #   @yieldparam key [Symbol]
+      #   @yieldparam setting [Setting]
+      #   @return [Hash{Symbol => Setting}]
       # @!method keys
-      #   Returns all extension names.
-      #   @return [Array<Symbol>] List of extension names
+      #   @return [Array<Symbol>]
       # @!method size
-      #   Returns the number of extensions configured.
-      #   @return [Integer] Number of extensions
+      #   @return [Integer]
       # @!method empty?
-      #   Checks if no extensions are configured.
-      #   @return [Boolean] true if empty
+      #   @return [Boolean]
       # @!method map
-      #   Maps over all extension settings.
-      #   @yield [name, setting] Each extension name and its Setting
-      #   @return [Array] Mapped results
+      #   @yieldparam key [Symbol]
+      #   @yieldparam setting [Setting]
+      #   @return [Array<Object>]
       def_delegators :@storage, :each, :keys, :size, :empty?, :map
 
-      # Creates a new registry settings container.
-      #
-      # @param storage [Hash] Initial storage (default: empty Hash)
+      # @param storage [Hash{Symbol => Setting}] used as it is, not copied
       def initialize(storage = {})
         @storage = storage
       end
 
-      # Creates a deep copy during inheritance.
+      # Copies the nested settings too, by the rules of {Setting}.
       #
-      # @param original [RegistrySettings] The original being duplicated
+      # @param original [RegistrySettings]
       # @return [void]
-      def initialize_dup(original)
+      def initialize_copy(original)
         super
         @storage = original.storage.transform_values(&:dup)
       end
 
-      # Accesses or creates a Setting for an extension.
+      # Reading a missing key creates it, so {#keys}, {#size} and {#empty?} include keys that were only read.
       #
-      # Auto-vivifies a new Setting on first access.
-      #
-      # @param extension_name [Symbol] The extension name
-      # @return [Setting] The extension's setting container
-      #
-      # @example
-      #   settings[:authorization][:method_name] = :authorize
+      # @param extension_name [Symbol, String] any name the extension uses for its settings
+      # @return [Setting]
       def [](extension_name)
         @storage[extension_name.to_sym] ||= Setting.new
       end
 
-      # Converts to a nested Hash.
-      #
-      # @return [Hash] Nested hash of all settings
+      # @return [Hash{Symbol => Hash{Symbol => Object}}] a copy, made by the rules of {Setting}
       def to_h
         @storage.transform_values(&:to_h)
       end

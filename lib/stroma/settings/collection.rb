@@ -2,84 +2,58 @@
 
 module Stroma
   module Settings
-    # Top-level hierarchical container for extension settings.
+    # Settings of one class, returned by `stroma.settings`. Addressed by the key of a registered module,
+    # the extension and the option.
     #
-    # ## Purpose
+    # `stroma` is a class method: an instance method reads `self.class.stroma.settings`.
     #
-    # Provides two-level hierarchical access to extension settings:
-    # registry_key -> extension_name -> setting values.
-    # Auto-vivifies RegistrySettings on first access.
-    #
-    # ## Usage
-    #
-    # ```ruby
-    # settings = Stroma::Settings::Collection.new
-    # settings[:actions][:authorization][:method_name] = :authorize
-    # settings[:actions][:transactional][:enabled] = true
-    #
-    # settings.keys    # => [:actions]
-    # settings.empty?  # => false
-    # settings.to_h    # => { actions: { authorization: { method_name: :authorize }, ... } }
-    # ```
-    #
-    # ## Integration
-    #
-    # Stored in Stroma::State alongside Hooks::Collection.
-    # Accessed via `stroma.settings` in service classes.
-    # Properly duplicated during class inheritance via initialize_dup.
+    # @example
+    #   stroma.settings[:actions][:authorization][:method_name] = :admin?
+    #   stroma.settings.to_h # => { actions: { authorization: { method_name: :admin? } } }
     class Collection
       extend Forwardable
 
       # @!method each
-      #   Iterates over all registry key settings.
-      #   @yield [key, settings] Each registry key and its RegistrySettings
+      #   @yieldparam key [Symbol]
+      #   @yieldparam settings [RegistrySettings]
+      #   @return [Hash{Symbol => RegistrySettings}]
       # @!method keys
-      #   Returns all registry keys with settings.
-      #   @return [Array<Symbol>] List of registry keys
+      #   @return [Array<Symbol>]
       # @!method size
-      #   Returns the number of registry keys configured.
-      #   @return [Integer] Number of registry keys
+      #   @return [Integer]
       # @!method empty?
-      #   Checks if no settings are configured.
-      #   @return [Boolean] true if empty
+      #   @return [Boolean]
       # @!method map
-      #   Maps over all registry key settings.
-      #   @yield [key, settings] Each registry key and its RegistrySettings
-      #   @return [Array] Mapped results
+      #   @yieldparam key [Symbol]
+      #   @yieldparam settings [RegistrySettings]
+      #   @return [Array<Object>]
       def_delegators :@storage, :each, :keys, :size, :empty?, :map
 
-      # Creates a new settings collection.
-      #
-      # @param storage [Hash] Initial storage (default: empty Hash)
+      # @param storage [Hash{Symbol => RegistrySettings}] used as it is, not copied
       def initialize(storage = {})
         @storage = storage
       end
 
-      # Creates a deep copy during inheritance.
+      # Copies the nested settings too, by the rules of {Setting}.
       #
-      # @param original [Collection] The original collection being duplicated
+      # @param original [Collection]
       # @return [void]
-      def initialize_dup(original)
+      def initialize_copy(original)
         super
         @storage = original.storage.transform_values(&:dup)
       end
 
-      # Accesses or creates RegistrySettings for a registry key.
+      # Reading a missing key creates it, so {#keys}, {#size} and {#empty?} include keys that were only read.
       #
-      # Auto-vivifies a new RegistrySettings on first access.
-      #
-      # @param registry_key [Symbol] The registry key (e.g., :actions)
-      # @return [RegistrySettings] Settings for that registry key
-      #
-      # @example
-      #   settings[:actions][:authorization][:method_name] = :authorize
+      # @param registry_key [Symbol, String] key of a registered module, not checked against the matrix:
+      #   a misspelled key returns empty settings
+      # @return [RegistrySettings]
       def [](registry_key)
         @storage[registry_key.to_sym] ||= RegistrySettings.new
       end
 
-      # Converts to a nested Hash.
-      #
-      # @return [Hash] Deep nested hash of all settings
+      # @return [Hash{Symbol => Hash{Symbol => Hash{Symbol => Object}}}]
+      #   a copy, made by the rules of {Setting}
       def to_h
         @storage.transform_values(&:to_h)
       end

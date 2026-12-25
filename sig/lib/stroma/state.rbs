@@ -5,6 +5,6 @@ module Stroma
 
     def initialize: () -> void
 
-    def initialize_dup: (State original) -> void
+    def initialize_copy: (State original) -> void
   end
 end

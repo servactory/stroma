@@ -75,6 +75,18 @@ RSpec.describe Stroma::Settings::RegistrySettings do
 
   describe "#each" do
     it "yields each extension name and setting" do
+      authorization = settings[:authorization]
+      transactional = settings[:transactional]
+
+      expect { |block| settings.each(&block) }.to yield_successive_args(
+        [:authorization, authorization],
+        [:transactional, transactional]
+      )
+    end
+  end
+
+  describe "#map" do
+    it "passes each extension name and setting to the block" do
       settings[:authorization][:key] = :value
       settings[:transactional][:key] = :value
 
@@ -86,7 +98,7 @@ RSpec.describe Stroma::Settings::RegistrySettings do
     end
   end
 
-  describe "#dup (via initialize_dup)" do
+  describe "#dup" do
     let(:copy) { settings.dup }
 
     before do
@@ -107,6 +119,18 @@ RSpec.describe Stroma::Settings::RegistrySettings do
     it "creates an independent copy - extension values" do
       copy[:authorization][:new_key] = :new_value
       expect(settings[:authorization].key?(:new_key)).to be(false)
+    end
+  end
+
+  describe "#clone" do
+    it "returns a copy that does not change the original" do
+      settings[:authorization][:method_name] = :authorize
+      copy = settings.clone
+
+      copy[:authorization][:method_name] = :admin?
+      copy[:transactional][:enabled] = true
+
+      expect(settings.to_h).to eq({ authorization: { method_name: :authorize } })
     end
   end
 

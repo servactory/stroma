@@ -2,95 +2,85 @@
 
 module Stroma
   module Settings
-    # Dynamic key-value storage for extension configuration.
+    # Options of one extension: `stroma.settings[:actions][:authorization]`. Their names are not declared
+    # anywhere: a misspelled name reads as `nil`. {#fetch} without a default raises KeyError for it.
     #
-    # ## Purpose
+    # A subclass gets a copy. Hashes, arrays and strings are copied at every level of nesting. Classes, modules,
+    # `Singleton` instances, methods, encodings, threads, ractors, queues, condition variables and objects
+    # without `dup` are shared with the parent.
     #
-    # Provides a Hash-based container for storing extension-specific
-    # configuration data. Uses Forwardable delegation for consistent API.
-    # This is the leaf-level container in the settings hierarchy.
+    # Any other object is copied with its own `dup`. For a Set or a Struct it copies only the top level: the
+    # objects inside stay shared with the parent. If `dup` raises, so does the definition of the subclass.
     #
-    # ## Usage
-    #
-    # ```ruby
-    # setting = Stroma::Settings::Setting.new
-    # setting[:method_name] = :authorize
-    # setting[:method_name]  # => :authorize
-    # setting.key?(:method_name)  # => true
-    # ```
-    #
-    # ## Integration
-    #
-    # Used by RegistrySettings to store individual extension settings.
-    # Properly duplicated during class inheritance via initialize_dup.
+    # @example
+    #   setting = stroma.settings[:actions][:authorization]
+    #   setting[:method_name] = :admin?
+    #   setting[:method_name]      # => :admin?
+    #   setting[:method]           # => nil
+    #   setting.key?(:method_name) # => true
     class Setting
       extend Forwardable
 
       # @!method [](key)
-      #   Retrieves a value by key.
-      #   @param key [Symbol] The key to look up
-      #   @return [Object, nil] The stored value or nil
+      #   @param key [Symbol] name of an option; a string is not converted
+      #   @return [Object, nil]
       # @!method []=(key, value)
-      #   Stores a value by key.
-      #   @param key [Symbol] The key to store under
-      #   @param value [Object] The value to store
+      #   @param key [Symbol] name of an option; a string is not converted
+      #   @param value [Object]
+      #   @return [Object]
       # @!method key?(key)
-      #   Checks if a key exists.
-      #   @param key [Symbol] The key to check
-      #   @return [Boolean] true if key exists
+      #   @param key [Symbol] name of an option; a string is not converted
+      #   @return [Boolean]
       # @!method keys
-      #   Returns all stored keys.
-      #   @return [Array<Symbol>] List of keys
+      #   @return [Array<Symbol>]
       # @!method each
-      #   Iterates over all key-value pairs.
-      #   @yield [key, value] Each stored pair
+      #   @yieldparam key [Symbol]
+      #   @yieldparam value [Object]
+      #   @return [Hash{Symbol => Object}]
       # @!method empty?
-      #   Checks if no values are stored.
-      #   @return [Boolean] true if empty
+      #   @return [Boolean]
       # @!method size
-      #   Returns the number of stored values.
-      #   @return [Integer] Number of entries
+      #   @return [Integer]
       # @!method map
-      #   Maps over all key-value pairs.
-      #   @yield [key, value] Each stored pair
-      #   @return [Array] Mapped results
+      #   @yieldparam key [Symbol]
+      #   @yieldparam value [Object]
+      #   @return [Array<Object>]
       def_delegators :@data, :[], :[]=, :key?, :keys, :each, :empty?, :size, :map
 
-      # Creates a new setting container.
-      #
-      # @param data [Hash] Initial data (default: empty Hash)
+      # @param data [Hash{Symbol => Object}] used as it is, not copied
       def initialize(data = {})
         @data = data
       end
 
-      # Creates a deep copy during inheritance.
-      #
-      # @param original [Setting] The original setting being duplicated
+      # @param original [Setting]
       # @return [void]
-      def initialize_dup(original)
+      def initialize_copy(original)
         super
         @data = deep_dup(original.data)
       end
 
-      # Converts to a plain Hash.
-      #
-      # @return [Hash] Deep copy of internal data
+      # @return [Hash{Symbol => Object}] a copy, made like the one for a subclass
       def to_h
         deep_dup(@data)
       end
 
-      # Fetches a value with optional default.
+      # Looks `key` up as given, then as a symbol.
       #
-      # @param key [Symbol] The key to fetch
-      # @param args [Array] Optional default value
-      # @yield Optional block for default value
-      # @return [Object] The fetched value or default
+      # @param key [Symbol, String] name of an option
+      # @yieldparam key [Symbol] the missing name
+      # @return [Object] the option or the default
+      # @raise [KeyError] if the option is missing and no default is given
       #
       # @example
-      #   setting.fetch(:method_name, :default_method)
-      #   setting.fetch(:method_name) { :computed_default }
-      def fetch(key, *args, &block)
-        @data.fetch(key.to_sym, *args, &block)
+      #   setting = stroma.settings[:actions][:retryable]
+      #   setting.fetch(:attempts, 3)            # => 3
+      #   setting.fetch(:attempts) { |key| key } # => :attempts
+      #   setting.fetch(:attempts)
+      #   # raises KeyError: key not found: :attempts
+      def fetch(key, ...)
+        key = key.to_sym if !@data.key?(key) && key.respond_to?(:to_sym)
+        # Steep cannot choose an overload of `Hash#fetch` for arguments forwarded with `...`.
+        @data.fetch(key, ...) # steep:ignore UnresolvedOverloading
       end
 
       protected
@@ -99,15 +89,28 @@ module Stroma
 
       private
 
-      # Recursively duplicates nested Hash and Array structures.
-      #
-      # @param obj [Object] The object to duplicate
-      # @return [Object] Deep copy of the object
-      def deep_dup(obj)
-        case obj
-        when Hash then obj.transform_values { |v| deep_dup(v) }
-        when Array then obj.map { |v| deep_dup(v) }
-        else obj.respond_to?(:dup) ? obj.dup : obj
+      def deep_dup(value)
+        copy = dup_or_share(value)
+        return copy if copy.equal?(value)
+
+        case copy
+        when Hash then deep_dup_hash_contents(copy)
+        when Array then copy.map! { |item| deep_dup(item) }
+        else copy
+        end
+      end
+
+      def deep_dup_hash_contents(hash)
+        hash.default = deep_dup(hash.default) unless hash.default.nil?
+        hash.transform_values! { |value| deep_dup(value) }
+      end
+
+      # A copied class is another class: `is_a?` and `rescue` no longer match the original.
+      # `dup` raises for the other values listed; for Method and UnboundMethod only in Ruby 3.3.0.
+      def dup_or_share(value)
+        case value
+        when Module, Singleton, Method, UnboundMethod, Encoding, Thread, Queue, ConditionVariable, Ractor then value
+        else value.respond_to?(:dup) ? value.dup : value
         end
       end
     end

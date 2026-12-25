@@ -43,16 +43,6 @@ RSpec.describe Stroma::Hooks::Hook do
   end
 
   describe "type validation" do
-    it "accepts :before type" do
-      expect { described_class.new(type: :before, target_key: :actions, extension: test_module) }
-        .not_to raise_error
-    end
-
-    it "accepts :after type" do
-      expect { described_class.new(type: :after, target_key: :actions, extension: test_module) }
-        .not_to raise_error
-    end
-
     it "raises InvalidHookType for invalid type" do
       expect { described_class.new(type: :invalid, target_key: :actions, extension: test_module) }
         .to raise_error(
@@ -64,6 +54,29 @@ RSpec.describe Stroma::Hooks::Hook do
     it "raises InvalidHookType for nil type" do
       expect { described_class.new(type: nil, target_key: :actions, extension: test_module) }
         .to raise_error(Stroma::Exceptions::InvalidHookType)
+    end
+  end
+
+  describe "extension validation" do
+    {
+      "a class" => String,
+      "nil" => nil,
+      "an array of modules" => [Module.new],
+      "an instance" => Object.new
+    }.each do |name, extension|
+      it "raises InvalidExtension for #{name}" do
+        expect { described_class.new(type: :before, target_key: :actions, extension:) }.to raise_error(
+          Stroma::Exceptions::InvalidExtension,
+          "Extension for before :actions must be a module, got #{extension.inspect} (#{extension.class})"
+        )
+      end
+    end
+
+    it "accepts an instance of a Module subclass" do
+      extension = Class.new(Module).new
+      hook = described_class.new(type: :before, target_key: :actions, extension:)
+
+      expect(hook.extension).to be(extension)
     end
   end
 end

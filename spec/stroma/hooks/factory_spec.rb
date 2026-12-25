@@ -20,9 +20,30 @@ RSpec.describe Stroma::Hooks::Factory do
       expect(hooks.before(:actions).first.extension).to eq(first_module)
     end
 
-    it "adds multiple modules at once" do
+    it "adds multiple modules in argument order" do
       factory.before(:actions, first_module, second_module)
-      expect(hooks.before(:actions).size).to eq(2)
+      expect(hooks.before(:actions).map(&:extension)).to eq([first_module, second_module])
+    end
+
+    it "files a hook given a string key under the registered symbol" do
+      factory.before("actions", first_module)
+      expect(hooks.before(:actions).map(&:extension)).to eq([first_module])
+    end
+
+    [nil, 1, []].each do |key|
+      it "raises UnknownHookTarget for the key #{key.inspect}" do
+        expect { factory.before(key, first_module) }.to raise_error(
+          Stroma::Exceptions::UnknownHookTarget,
+          "Unknown hook target #{key.inspect} for :test. Valid: :inputs, :outputs, :actions"
+        )
+      end
+    end
+
+    it "raises InvalidExtension for a class" do
+      expect { factory.before(:actions, String) }.to raise_error(
+        Stroma::Exceptions::InvalidExtension,
+        "Extension for before :actions must be a module, got String (Class)"
+      )
     end
 
     it "raises UnknownHookTarget for unknown key" do
@@ -30,6 +51,11 @@ RSpec.describe Stroma::Hooks::Factory do
         Stroma::Exceptions::UnknownHookTarget,
         "Unknown hook target :unknown for :test. Valid: :inputs, :outputs, :actions"
       )
+    end
+
+    it "leaves the collection empty when the key is unknown", :aggregate_failures do
+      expect { factory.before(:unknown, first_module) }.to raise_error(Stroma::Exceptions::UnknownHookTarget)
+      expect(hooks).to be_empty
     end
   end
 
@@ -40,9 +66,30 @@ RSpec.describe Stroma::Hooks::Factory do
       expect(hooks.after(:outputs).first.extension).to eq(first_module)
     end
 
-    it "adds multiple modules at once" do
+    it "adds multiple modules in argument order" do
       factory.after(:outputs, first_module, second_module)
-      expect(hooks.after(:outputs).size).to eq(2)
+      expect(hooks.after(:outputs).map(&:extension)).to eq([first_module, second_module])
+    end
+
+    it "files a hook given a string key under the registered symbol" do
+      factory.after("outputs", first_module)
+      expect(hooks.after(:outputs).map(&:extension)).to eq([first_module])
+    end
+
+    [nil, 1, []].each do |key|
+      it "raises UnknownHookTarget for the key #{key.inspect}" do
+        expect { factory.after(key, first_module) }.to raise_error(
+          Stroma::Exceptions::UnknownHookTarget,
+          "Unknown hook target #{key.inspect} for :test. Valid: :inputs, :outputs, :actions"
+        )
+      end
+    end
+
+    it "raises InvalidExtension for a class" do
+      expect { factory.after(:outputs, String) }.to raise_error(
+        Stroma::Exceptions::InvalidExtension,
+        "Extension for after :outputs must be a module, got String (Class)"
+      )
     end
 
     it "raises UnknownHookTarget for unknown key" do
@@ -51,13 +98,10 @@ RSpec.describe Stroma::Hooks::Factory do
         "Unknown hook target :unknown for :test. Valid: :inputs, :outputs, :actions"
       )
     end
-  end
 
-  describe "valid keys" do
-    it "accepts all registered keys" do
-      %i[inputs outputs actions].each do |key|
-        expect { factory.before(key, first_module) }.not_to raise_error
-      end
+    it "leaves the collection empty when the key is unknown", :aggregate_failures do
+      expect { factory.after(:unknown, first_module) }.to raise_error(Stroma::Exceptions::UnknownHookTarget)
+      expect(hooks).to be_empty
     end
   end
 end

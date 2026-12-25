@@ -1,0 +1,6 @@
+module Stroma
+  module Exceptions
+    class InvalidExtension < Base
+    end
+  end
+end

@@ -6,6 +6,10 @@ RSpec.describe Stroma::Registry do
       registry = described_class.new(:test)
       expect(registry.matrix_name).to eq(:test)
     end
+
+    it "converts a string matrix name to a symbol" do
+      expect(described_class.new("test").matrix_name).to eq(:test)
+    end
   end
 
   describe "#register" do
@@ -28,6 +32,35 @@ RSpec.describe Stroma::Registry do
       )
     end
 
+    it "raises KeyAlreadyRegistered when a string key repeats a symbol key" do
+      registry.register(:inputs, Module.new)
+
+      expect { registry.register("inputs", Module.new) }.to raise_error(Stroma::Exceptions::KeyAlreadyRegistered)
+    end
+
+    it "raises KeyAlreadyRegistered when a symbol key repeats a string key" do
+      registry.register("inputs", Module.new)
+
+      expect { registry.register(:inputs, Module.new) }.to raise_error(Stroma::Exceptions::KeyAlreadyRegistered)
+    end
+
+    { "nil" => nil, "an array of modules" => [Module.new], "an instance" => Object.new }.each do |name, extension|
+      it "raises InvalidExtension for #{name}" do
+        expect { registry.register(:inputs, extension) }.to raise_error(
+          Stroma::Exceptions::InvalidExtension,
+          "Extension for :inputs in :test must be a module, got #{extension.inspect} (#{extension.class})"
+        )
+      end
+    end
+
+    it "accepts a class" do
+      extension = Class.new
+      registry.register(:inputs, extension)
+      registry.finalize!
+
+      expect(registry.entries.map(&:extension)).to eq([extension])
+    end
+
     it "raises RegistryFrozen when finalized" do
       registry.finalize!
 
@@ -41,11 +74,13 @@ RSpec.describe Stroma::Registry do
   describe "#finalize!" do
     let(:registry) { described_class.new(:test) }
 
-    it "is idempotent" do
+    it "keeps the keys when called again" do
       registry.register(:inputs, Module.new)
       registry.finalize!
 
-      expect { registry.finalize! }.not_to raise_error
+      registry.finalize!
+
+      expect(registry.keys).to eq([:inputs])
     end
 
     it "freezes entries" do
@@ -53,6 +88,13 @@ RSpec.describe Stroma::Registry do
       registry.finalize!
 
       expect(registry.entries).to be_frozen
+    end
+
+    it "freezes keys" do
+      registry.register(:inputs, Module.new)
+      registry.finalize!
+
+      expect(registry.keys).to be_frozen
     end
   end
 
@@ -81,6 +123,10 @@ RSpec.describe Stroma::Registry do
   describe "#keys" do
     let(:registry) { described_class.new(:test) }
 
+    it "raises RegistryNotFinalized before finalize" do
+      expect { registry.keys }.to raise_error(Stroma::Exceptions::RegistryNotFinalized)
+    end
+
     it "returns all registered keys" do
       registry.register(:inputs, Module.new)
       registry.register(:outputs, Module.new)
@@ -98,8 +144,18 @@ RSpec.describe Stroma::Registry do
       registry.finalize!
     end
 
+    it "raises RegistryNotFinalized before finalize" do
+      open_registry = described_class.new(:test)
+
+      expect { open_registry.key?(:inputs) }.to raise_error(Stroma::Exceptions::RegistryNotFinalized)
+    end
+
     it "returns true for registered key" do
       expect(registry.key?(:inputs)).to be(true)
+    end
+
+    it "returns true for a registered key given as a string" do
+      expect(registry.key?("inputs")).to be(true)
     end
 
     it "returns false for unregistered key" do

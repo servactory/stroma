@@ -2,76 +2,97 @@
 
 module Stroma
   module Hooks
-    # DSL interface for registering hooks in extensions block.
+    # Declares the hooks of a class: `self` inside its `extensions` block.
     #
-    # ## Purpose
+    # A hook module overrides a method of the library and continues with `super`. `before` and `after` set
+    # the place of the module in the ancestors, not a moment: either kind can run code on both sides of `super`.
     #
-    # Provides before/after DSL methods for hook registration.
-    # Validates target keys against the matrix's registry.
-    # Delegates to Hooks::Collection for storage.
+    # Hooks take effect in subclasses created after the block has run, not in the class itself or its existing
+    # subclasses. A module that is already in the ancestors stays where it is. `stroma.hooks` returns what has
+    # been declared.
     #
-    # ## Usage
+    # If the block raises, the class stays defined, but without the hook that failed and those after it:
+    # do not use the class after a `rescue`.
     #
-    # ```ruby
-    # class MyService < MyLib::Base
-    #   extensions do
-    #     before :actions, ValidationModule, AuthModule
-    #     after :outputs, LoggingModule
+    # Stroma calls `included` of a hook module for every subclass that has the hook, after copying the settings
+    # of the parent. A default assigned there overwrites the inherited value: assign it only if the option
+    # is missing.
+    #
+    # @example
+    #   class ApplicationService < MyLib::Base
+    #     extensions do
+    #       before :actions, Authorization
+    #       after :actions, Audit, Notify
+    #     end
     #   end
-    # end
-    # ```
     #
-    # ## Integration
-    #
-    # Created by DSL::Generator's extensions method.
-    # Cached as @stroma_hooks_factory on each service class.
+    #   class DeleteUser < ApplicationService; end
+    #   DeleteUser.ancestors.take(5) # => [DeleteUser, Authorization, MyLib::Actions::DSL, Audit, Notify]
     class Factory
-      # Creates a new factory for registering hooks.
-      #
-      # @param hooks [Collection] The hooks collection to add to
-      # @param matrix [Matrix] The matrix providing valid keys
+      # @param hooks [Collection] receives the declared hooks
+      # @param matrix [Matrix] the keys that hooks can refer to
       def initialize(hooks, matrix)
         @hooks = hooks
         @matrix = matrix
       end
 
-      # Registers one or more before hooks for a target key.
+      # Places `extensions` above the `key` entry in the ancestors of subclasses, the first one on top.
       #
-      # @param key [Symbol] The registry key to hook before
-      # @param extensions [Array<Module>] Extension modules to include
-      # @raise [Exceptions::UnknownHookTarget] If key is not registered
+      # @param key [Symbol, String] key of a registered module
+      # @param extensions [Array<Module>]
       # @return [void]
+      # @raise [Exceptions::UnknownHookTarget] if `key` is not registered
+      # @raise [Exceptions::InvalidExtension] if an extension is a class or not a module
       #
       # @example
-      #   before :actions, ValidationModule, AuthorizationModule
+      #   class ApplicationService < MyLib::Base
+      #     extensions do
+      #       before :actions, Authorization, Transactional
+      #     end
+      #   end
+      #
+      #   class DeleteUser < ApplicationService; end
+      #   DeleteUser.ancestors.take(4) # => [DeleteUser, Authorization, Transactional, MyLib::Actions::DSL]
       def before(key, *extensions)
-        validate_key!(key)
-        extensions.each { |extension| @hooks.add(:before, key, extension) }
+        target_key = resolve_key!(key)
+        extensions.each { |extension| @hooks.add(:before, target_key, extension) }
       end
 
-      # Registers one or more after hooks for a target key.
+      # Places `extensions` below the `key` entry in the ancestors of subclasses, the first one on top.
+      # If that entry is already in the ancestors of the class, as it is when the class has inherited hooks,
+      # `extensions` go above everything the class inherits instead, but stay below the `before` hooks
+      # it declares for `key`.
       #
-      # @param key [Symbol] The registry key to hook after
-      # @param extensions [Array<Module>] Extension modules to include
-      # @raise [Exceptions::UnknownHookTarget] If key is not registered
+      # @param key [Symbol, String] key of a registered module
+      # @param extensions [Array<Module>]
       # @return [void]
+      # @raise [Exceptions::UnknownHookTarget] if `key` is not registered
+      # @raise [Exceptions::InvalidExtension] if an extension is a class or not a module
       #
-      # @example
-      #   after :outputs, LoggingModule, AuditModule
+      # @example The parent already has hooks
+      #   class ApplicationService < MyLib::Base
+      #     extensions do
+      #       before :actions, Authorization
+      #     end
+      #   end
+      #
+      #   class AdminService < ApplicationService
+      #     extensions do
+      #       after :actions, Audit
+      #     end
+      #   end
+      #
+      #   class DeleteUser < AdminService; end
+      #   DeleteUser.ancestors.take(5) # => [DeleteUser, Audit, AdminService, Authorization, MyLib::Actions::DSL]
       def after(key, *extensions)
-        validate_key!(key)
-        extensions.each { |extension| @hooks.add(:after, key, extension) }
+        target_key = resolve_key!(key)
+        extensions.each { |extension| @hooks.add(:after, target_key, extension) }
       end
 
       private
 
-      # Validates that the key exists in the matrix's registry.
-      #
-      # @param key [Symbol] The key to validate
-      # @raise [Exceptions::UnknownHookTarget] If key is not registered
-      # @return [void]
-      def validate_key!(key)
-        return if @matrix.key?(key)
+      def resolve_key!(key)
+        return key.to_sym if key.respond_to?(:to_sym) && @matrix.key?(key)
 
         raise Exceptions::UnknownHookTarget,
               "Unknown hook target #{key.inspect} for #{@matrix.name.inspect}. " \

@@ -2,61 +2,37 @@
 
 module Stroma
   module Hooks
-    # Applies registered hooks to a target class with deferred entry inclusion.
+    # Adds the hooks of a new subclass to its ancestors. The `inherited` method that {DSL::Generator} builds
+    # calls it for every subclass.
     #
-    # ## Purpose
+    # The result depends on the subclass:
+    # - It has no hooks: nothing is included.
+    # - It has hooks, but some entries are not in its ancestors: all entries are included, each between
+    #   its hooks. An entry that is already there stays where it is, and all its hooks go above it.
+    # - Its parent already has the entries: only the hooks are included. Those the parent has stay where they
+    #   are, the others go above everything the subclass inherits.
     #
-    # Manages hook and entry module inclusion into the target class.
-    # Operates in three modes depending on current state:
-    # - No hooks: returns immediately (entries stay deferred)
-    # - Entries already in ancestors: includes only new hooks
-    # - Entries not in ancestors: interleaves entries with hooks for correct MRO
-    #
-    # ## Usage
-    #
-    # ```ruby
-    # # Called internally during class inheritance
-    # applier = Stroma::Hooks::Applier.new(ChildService, hooks, matrix)
-    # applier.apply!
-    # ```
-    #
-    # ## Integration
-    #
-    # Called by DSL::Generator's inherited hook.
-    # Creates a temporary instance that is garbage collected after apply!.
+    # @api private
     class Applier
       class << self
-        # Applies all registered hooks to the target class.
+        # A repeated call leaves the ancestors as they are, but calls `included` of the hook modules again.
         #
-        # Convenience class method that creates an applier and applies hooks.
-        #
-        # @param target_class [Class] The class to apply hooks to
-        # @param hooks [Collection] The hooks collection to apply
-        # @param matrix [Matrix] The matrix providing registry entries
+        # @param target_class [Class] the new subclass, changed in place
+        # @param hooks [Collection]
+        # @param matrix [Matrix]
         # @return [void]
         def apply!(target_class, hooks, matrix)
           new(target_class, hooks, matrix).apply!
         end
       end
 
-      # Creates a new applier for applying hooks to a class.
-      #
-      # @param target_class [Class] The class to apply hooks to
-      # @param hooks [Collection] The hooks collection to apply
-      # @param matrix [Matrix] The matrix providing registry entries
+      # @param (see .apply!)
       def initialize(target_class, hooks, matrix)
         @target_class = target_class
         @hooks = hooks
         @matrix = matrix
       end
 
-      # Applies all registered hooks to the target class.
-      #
-      # Three modes based on current state:
-      # - No hooks: return immediately (defer entry inclusion)
-      # - Entries already in ancestors: include only hooks
-      # - Entries not in ancestors: interleave entries with hooks
-      #
       # @return [void]
       def apply!
         return if @hooks.empty?
@@ -70,24 +46,15 @@ module Stroma
 
       private
 
-      # Checks whether all entry extensions are already in the target class ancestors.
-      #
-      # Uses all? so that partial inclusion (some entries present, some not)
-      # falls through to include_entries_with_hooks where Ruby skips
-      # already-included modules (idempotent) and interleaves the rest.
-      #
-      # @return [Boolean]
+      # `all?`, not `any?`: if only some entries are present, the rest still have to be included.
+      # Ruby skips a module that is already there but calls its `included` again.
       def entries_in_ancestors?
         ancestors = @target_class.ancestors
         @matrix.entries.all? { |e| ancestors.include?(e.extension) }
       end
 
-      # Includes entries interleaved with their hooks.
-      #
-      # For each entry: after hooks first (reversed), then entry, then before hooks (reversed).
-      # reverse_each ensures first registered = outermost in MRO.
-      #
-      # @return [void]
+      # Each `include` goes above the previous one, so the ancestors are built from the bottom up:
+      # `after` hooks, the entry, `before` hooks. `reverse_each` puts the first registered hook on top.
       def include_entries_with_hooks
         @matrix.entries.each do |entry|
           @hooks.after(entry.key).reverse_each { |hook| @target_class.include(hook.extension) }
@@ -96,15 +63,12 @@ module Stroma
         end
       end
 
-      # Includes only hook extensions without entries.
-      #
-      # Used when entries are already in ancestors (multi-level inheritance).
-      #
-      # @return [void]
+      # `include` cannot place a module below an inherited one, so every new hook, `after` included,
+      # goes above all entries.
       def include_hooks_only
         @matrix.entries.each do |entry|
-          @hooks.before(entry.key).reverse_each { |hook| @target_class.include(hook.extension) }
           @hooks.after(entry.key).reverse_each { |hook| @target_class.include(hook.extension) }
+          @hooks.before(entry.key).reverse_each { |hook| @target_class.include(hook.extension) }
         end
       end
     end
