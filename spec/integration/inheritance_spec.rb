@@ -112,6 +112,24 @@ RSpec.describe "Inheritance" do
     end
   end
 
+  describe "copies of a class" do
+    %i[dup clone].each do |copy_method|
+      it "applies a hook added to a copy made with #{copy_method} only to children of the copy", :aggregate_failures do
+        original_hook = Module.new
+        copy_hook = Module.new
+        base_class.class_eval { extensions { before :inputs, original_hook } }
+        copy = base_class.public_send(copy_method)
+        copy.class_eval { extensions { after :inputs, copy_hook } }
+
+        child = Class.new(base_class)
+        copy_child = Class.new(copy)
+
+        expect(ancestors_below(base_class, child)).to eq([child, original_hook, inputs])
+        expect(ancestors_below(copy, copy_child)).to eq([copy_child, original_hook, inputs, copy_hook])
+      end
+    end
+  end
+
   describe "two matrices with the same key" do
     let(:other_inputs) { Module.new }
     let(:hook) { Module.new }

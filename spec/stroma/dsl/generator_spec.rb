@@ -462,6 +462,68 @@ RSpec.describe Stroma::DSL::Generator do
     end
   end
 
+  describe "class copy" do
+    let(:original_hook) { Module.new }
+    let(:added_hook) { Module.new }
+
+    let(:original) do
+      dsl = matrix.dsl
+      hook = original_hook
+      Class.new do
+        include dsl
+
+        extensions { before :inputs, hook }
+        stroma.settings[:inputs][:auth][:role] = :user
+      end
+    end
+
+    def add_hook_and_setting(target)
+      hook = added_hook
+      target.class_eval do
+        extensions { before :outputs, hook }
+        stroma.settings[:inputs][:auth][:role] = :admin
+      end
+    end
+
+    %i[dup clone].each do |copy_method|
+      context "when made with #{copy_method}" do
+        let(:copy) { original.public_send(copy_method) }
+
+        it "starts with the hooks and settings of the original", :aggregate_failures do
+          expect(copy.stroma.hooks.map(&:extension)).to eq([original_hook])
+          expect(copy.stroma.settings.to_h).to eq({ inputs: { auth: { role: :user } } })
+        end
+
+        it "leaves the original without the hooks and settings added to the copy", :aggregate_failures do
+          add_hook_and_setting(copy)
+
+          expect(original.stroma.hooks.map(&:extension)).to eq([original_hook])
+          expect(original.stroma.settings.to_h).to eq({ inputs: { auth: { role: :user } } })
+        end
+
+        it "does not receive the hooks and settings added to the original afterwards", :aggregate_failures do
+          copy
+          add_hook_and_setting(original)
+
+          expect(copy.stroma.hooks.map(&:extension)).to eq([original_hook])
+          expect(copy.stroma.settings.to_h).to eq({ inputs: { auth: { role: :user } } })
+        end
+
+        it "leaves an original without hooks and settings empty when the copy includes the matrix again",
+           :aggregate_failures do
+          dsl = matrix.dsl
+          empty_original = Class.new { include dsl }
+          copy_of_empty = empty_original.public_send(copy_method)
+          copy_of_empty.include(dsl)
+          add_hook_and_setting(copy_of_empty)
+
+          expect(empty_original.stroma.hooks).to be_empty
+          expect(empty_original.stroma.settings).to be_empty
+        end
+      end
+    end
+  end
+
   describe "inheritance isolation" do
     let(:extension_module) { Module.new }
 

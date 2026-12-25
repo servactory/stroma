@@ -67,7 +67,17 @@ module Stroma
             Hooks::Applier.apply!(child, child.stroma.hooks, stroma_matrix)
           end
 
+          # Before Ruby 4.0, `dup` of a class does not call the `initialize_copy` below; `clone` does.
+          def dup
+            super.tap { |copy| copy.instance_variable_set(:@stroma, @stroma.dup) }
+          end
+
           private
+
+          def initialize_copy(original)
+            super
+            @stroma = @stroma.dup
+          end
 
           def extensions(&block)
             Hooks::Factory.new(stroma.hooks, stroma_matrix).instance_eval(&block)
