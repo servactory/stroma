@@ -103,8 +103,8 @@ module Stroma
       # @return [void]
       def include_hooks_only
         @matrix.entries.each do |entry|
-          @hooks.before(entry.key).reverse_each { |hook| @target_class.include(hook.extension) }
           @hooks.after(entry.key).reverse_each { |hook| @target_class.include(hook.extension) }
+          @hooks.before(entry.key).reverse_each { |hook| @target_class.include(hook.extension) }
         end
       end
     end

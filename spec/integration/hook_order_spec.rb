@@ -106,6 +106,45 @@ RSpec.describe "Hook order" do
     end
   end
 
+  context "when a child whose ancestors hold the entries adds before and after hooks to one entry" do
+    let(:root_hook) { named_module("root hook") }
+    let(:before_hooks) { [named_module("before 1"), named_module("before 2")] }
+    let(:after_hooks) { [named_module("after 1"), named_module("after 2")] }
+
+    let(:base_class) do
+      dsl = matrix.dsl
+      hook = root_hook
+      Class.new do
+        include dsl
+
+        extensions { before :inputs, hook }
+      end
+    end
+
+    let(:child_class) do
+      hooks = { before: before_hooks, after: after_hooks }
+      Class.new(base_class) do
+        extensions do
+          before :outputs, *hooks[:before]
+          after :outputs, *hooks[:after]
+        end
+      end
+    end
+
+    it "puts before hooks above after hooks, both above the child" do
+      grandchild_class = Class.new(child_class)
+
+      expect(ancestors_below(base_class, grandchild_class)).to eq(
+        [
+          grandchild_class,
+          before_hooks[0], before_hooks[1], after_hooks[0], after_hooks[1],
+          child_class,
+          outputs, root_hook, inputs
+        ]
+      )
+    end
+  end
+
   context "when the entry, its hooks and the base class define the same method" do
     let(:log) { [] }
     let(:inputs) { logging_module(:entry) }

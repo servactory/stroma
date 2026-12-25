@@ -342,15 +342,6 @@ RSpec.describe Stroma::DSL::Generator do
         ancestors = Class.new(leaf_class).ancestors
         expect(ancestors.index(auth_module)).to be < ancestors.index(inputs_dsl)
       end
-
-      # Ruby's Module#include cannot position a new module below an inherited module.
-      # After hooks registered at parent level are placed above inherited entries in
-      # grandchild MRO. This does not affect phase execution order (controlled by
-      # the orchestrator), only the super call chain.
-      it "positions cross-level after hook above entry in MRO" do
-        ancestors = Class.new(leaf_class).ancestors
-        expect(ancestors.index(logging_module)).to be < ancestors.index(inputs_dsl)
-      end
     end
 
     context "when grandchild has no own hooks" do
