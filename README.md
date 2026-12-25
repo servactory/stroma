@@ -32,11 +32,9 @@ Stroma gives library authors a way to compose a DSL from modules and let users e
 
 ## 🧬 Concept
 
-Stroma is a foundation for library authors building DSL-driven frameworks (service objects, form objects, decorators, etc.).
-
 **Core lifecycle:**
 1. **Define** - Create a matrix and register DSL modules in it
-2. **Include** - Include the matrix's DSL in your base class, which calls `included` of every registered module
+2. **Include** - Include the matrix's DSL in your base class; this calls `included` of every registered module
 3. **Extend** (optional) - Add cross-cutting logic via `before`/`after` hooks
 
 ## 🚀 Quick Start
@@ -104,7 +102,7 @@ module MyLib
 end
 ```
 
-Include instance methods from `included`, as above. A method defined directly in `Inputs::DSL` would be missing from your base class, and from its subclasses until one of their ancestors declares a hook: only then does Stroma add the registered module itself to `ancestors`.
+Include instance methods from `included`, as above. Do not define them directly in `Inputs::DSL`: Stroma adds the registered module itself to `ancestors` only in subclasses of a class that declares a hook.
 
 Stroma can call `included` again on subclasses, so it must be safe to repeat. `extend` and `include` are; assigning an initial value is not.
 
@@ -249,9 +247,7 @@ class ChargeCard < BillingService
 
   private
 
-  def charge
-    puts "charge"
-  end
+  def charge = puts("charge")
 end
 
 ChargeCard.call # prints begin, charge, notify, audit, commit
@@ -266,7 +262,7 @@ ChargeCard → Transaction → Actions::DSL → Audit → Notify → Inputs::DSL
 `Actions::DSL::InstanceMethods` holds the `call` that runs the steps, so every hook is outside it.
 
 - **`before` and `after` set a place in this chain, not a moment.** Either kind can run code on both sides of `super`. Code before `super` runs from left to right, code after it from right to left, which is why `notify` precedes `audit`.
-- **`before` hooks of a key are outside its `after` hooks.** Here `Notify` runs before the commit. To notify after it, declare `before :actions, Notify, Transaction`: of several hooks of one kind, the first declared is outermost.
+- **Within one class, `before` hooks of a key are outside its `after` hooks.** Here `Notify` runs before the commit. To notify after it, declare `before :actions, Notify, Transaction`: of several hooks of one kind that a class declares for a key, the first is outermost.
 - **The last registered module is outermost.** `:actions` is registered after `:inputs`, so it and its hooks are outside `:inputs` and its hooks.
 - **Without `super` the chain stops.** Everything to the right is skipped, without an error. This also applies to a `call` defined in `ChargeCard`, which comes before every hook, and to one defined directly in `Actions::DSL`, which would cut off `Audit` and `Notify`.
 - **Hooks apply to subclasses created after the declaration.** `BillingService` itself and subclasses that already exist do not get them.
@@ -299,7 +295,7 @@ If your application defines a matrix itself:
 
 The gem includes its signatures. `rbs collection install` finds them through `Gemfile.lock`, with no entry for Stroma in `rbs_collection.yaml`.
 
-Steep does not see the class methods that `include STROMA.dsl` adds. Declare them with `Stroma::DSL::_ClassMethods` in the base class and in every `ClassMethods` module that calls `stroma`:
+Steep does not see the class methods that `include STROMA.dsl` and extensions add. Declare `Stroma::DSL::_ClassMethods` in the base class and in every `ClassMethods` module that calls `stroma`. Declare `class` in every `InstanceMethods` module that calls `self.class.stroma`, and extend each class that uses an extension with its `ClassMethods`:
 
 ```rbs
 module MyLib
@@ -312,6 +308,14 @@ module Authorization
   module ClassMethods : Class, Stroma::DSL::_ClassMethods
     def authorize_with: (Symbol method_name) -> void
   end
+
+  module InstanceMethods
+    def class: () -> (Class & Stroma::DSL::_ClassMethods)
+  end
+end
+
+class DeleteUser < ApplicationService
+  extend Authorization::ClassMethods
 end
 ```
 
