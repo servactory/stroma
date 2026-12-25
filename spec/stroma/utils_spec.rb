@@ -7,6 +7,10 @@ RSpec.describe Stroma::Utils do
 
     before { described_class.name_module(mod, name) }
 
+    it "names the module" do
+      expect(mod.name).to eq(name)
+    end
+
     it "sets inspect to the name" do
       expect(mod.inspect).to eq(name)
     end

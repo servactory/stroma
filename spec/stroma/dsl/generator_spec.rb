@@ -36,10 +36,8 @@ RSpec.describe Stroma::DSL::Generator do
         expect(class_methods.inspect).to include("ClassMethods")
       end
 
-      if Module.new.respond_to?(:set_temporary_name)
-        it "sets module name via set_temporary_name" do
-          expect(dsl_module.name).to eq("Stroma::DSL(test)")
-        end
+      it "names the module" do
+        expect(dsl_module.name).to eq("Stroma::DSL(test)")
       end
     end
   end
