@@ -31,7 +31,7 @@ module Stroma
                | (Symbol | String key, untyped default) -> untyped
                | (Symbol | String key) { (Symbol) -> untyped } -> untyped
 
-      # Protected in Ruby; declared here for Steep visibility in initialize_copy
+      # Protected in Ruby. RBS has no `protected`, and Steep rejects the call in initialize_copy if this is private.
       attr_reader data: Hash[Symbol, untyped]
 
       private

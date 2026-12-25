@@ -1,6 +1,5 @@
 module Stroma
-  # Note: Entry uses Data.define but RBS should NOT inherit from Data
-  # per RBS documentation for proper type checking
+  # Not `< Data`: core RBS declares `Data.new: () -> bot`, and Steep rejects Entry.new with arguments.
   class Entry
     attr_reader key: Symbol
     attr_reader extension: Module

@@ -23,7 +23,7 @@ module Stroma
 
       def size: () -> Integer
 
-      # Protected in Ruby; declared here for Steep visibility in initialize_copy
+      # Protected in Ruby. RBS has no `protected`, and Steep rejects the call in initialize_copy if this is private.
       attr_reader collection: Set[Hook]
     end
   end

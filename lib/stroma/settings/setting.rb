@@ -2,92 +2,26 @@
 
 module Stroma
   module Settings
-    # Dynamic key-value storage for extension configuration.
-    #
-    # ## Purpose
-    #
-    # Provides a Hash-based container for storing extension-specific
-    # configuration data. Uses Forwardable delegation for consistent API.
-    # This is the leaf-level container in the settings hierarchy.
-    #
-    # ## Usage
-    #
-    # ```ruby
-    # setting = Stroma::Settings::Setting.new
-    # setting[:method_name] = :authorize
-    # setting[:method_name]  # => :authorize
-    # setting.key?(:method_name)  # => true
-    # ```
-    #
-    # ## Integration
-    #
-    # Used by RegistrySettings to store individual extension settings.
-    # Properly duplicated during class inheritance via initialize_copy.
     class Setting
       extend Forwardable
 
-      # @!method [](key)
-      #   Retrieves a value by key.
-      #   @param key [Symbol] The key to look up
-      #   @return [Object, nil] The stored value or nil
-      # @!method []=(key, value)
-      #   Stores a value by key.
-      #   @param key [Symbol] The key to store under
-      #   @param value [Object] The value to store
-      # @!method key?(key)
-      #   Checks if a key exists.
-      #   @param key [Symbol] The key to check
-      #   @return [Boolean] true if key exists
-      # @!method keys
-      #   Returns all stored keys.
-      #   @return [Array<Symbol>] List of keys
-      # @!method each
-      #   Iterates over all key-value pairs.
-      #   @yield [key, value] Each stored pair
-      # @!method empty?
-      #   Checks if no values are stored.
-      #   @return [Boolean] true if empty
-      # @!method size
-      #   Returns the number of stored values.
-      #   @return [Integer] Number of entries
-      # @!method map
-      #   Maps over all key-value pairs.
-      #   @yield [key, value] Each stored pair
-      #   @return [Array] Mapped results
       def_delegators :@data, :[], :[]=, :key?, :keys, :each, :empty?, :size, :map
 
-      # Creates a new setting container.
-      #
-      # @param data [Hash] Initial data (default: empty Hash)
       def initialize(data = {})
         @data = data
       end
 
-      # Creates a deep copy during inheritance.
-      #
-      # @param original [Setting] The original setting being duplicated
-      # @return [void]
       def initialize_copy(original)
         super
         @data = deep_dup(original.data)
       end
 
-      # Converts to a plain Hash.
-      #
-      # @return [Hash] Deep copy of internal data
+      # Returns a copy: changing the hash, or a hash or an array nested in it, does not change the settings.
       def to_h
         deep_dup(@data)
       end
 
-      # Fetches a value with optional default.
-      #
-      # @param key [Symbol, String] The key to fetch
-      # @yield Optional block for default value
-      # @return [Object] The fetched value or default
-      #
-      # @example
-      #   setting.fetch(:method_name, :default_method)
-      #   setting.fetch(:method_name) { :computed_default }
+      # Looks `key` up as given, then as a symbol. `[]` and `key?` look it up only as given.
       def fetch(key, ...)
         key = key.to_sym if !@data.key?(key) && key.respond_to?(:to_sym)
         # Steep cannot choose an overload of `Hash#fetch` for arguments forwarded with `...`.

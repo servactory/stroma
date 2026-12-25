@@ -1,4 +1,4 @@
-# Minimal Zeitwerk type stubs for Stroma autoloader support
+# Only the methods lib/stroma.rb calls.
 module Zeitwerk
   class Loader
     def self.for_gem: (?warn_on_extra_files: bool) -> Loader

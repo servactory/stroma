@@ -2,63 +2,38 @@
 
 module Stroma
   module Hooks
-    # DSL interface for registering hooks in extensions block.
+    # Receives the `extensions` block of a class.
     #
-    # ## Purpose
+    # Hooks take effect in subclasses created after the block has run. The class that declares
+    # them and the subclasses it already has do not change.
     #
-    # Provides before/after DSL methods for hook registration.
-    # Validates target keys against the matrix's registry.
-    # Delegates to Hooks::Collection for storage.
-    #
-    # ## Usage
-    #
-    # ```ruby
-    # class MyService < MyLib::Base
-    #   extensions do
-    #     before :actions, ValidationModule, AuthModule
-    #     after :outputs, LoggingModule
+    # @example
+    #   class ApplicationService < MyLib::Base
+    #     extensions do
+    #       before :actions, Authorization, Rollbackable
+    #     end
     #   end
-    # end
-    # ```
-    #
-    # ## Integration
-    #
-    # Created by DSL::Generator's extensions method.
     class Factory
-      # Creates a new factory for registering hooks.
-      #
-      # @param hooks [Collection] The hooks collection to add to
-      # @param matrix [Matrix] The matrix providing valid keys
       def initialize(hooks, matrix)
         @hooks = hooks
         @matrix = matrix
       end
 
-      # Registers one or more before hooks for a target key.
+      # Places `extensions` above the `key` entry in the ancestors, the first one on top.
       #
-      # @param key [Symbol, String] The registry key to hook before
-      # @param extensions [Array<Module>] Extension modules to include
-      # @raise [Exceptions::UnknownHookTarget] If key is not registered
-      # @raise [Exceptions::InvalidExtension] If an extension is a Class or not a Module
-      # @return [void]
-      #
-      # @example
-      #   before :actions, ValidationModule, AuthorizationModule
+      # @raise [Exceptions::UnknownHookTarget] if `key` is not registered
+      # @raise [Exceptions::InvalidExtension] if an extension is a class or not a module
       def before(key, *extensions)
         target_key = resolve_key!(key)
         extensions.each { |extension| @hooks.add(:before, target_key, extension) }
       end
 
-      # Registers one or more after hooks for a target key.
+      # Places `extensions` below the `key` entry in the ancestors, the first one on top.
+      # A subclass that already inherits the entries gets them above all entries instead,
+      # still below the `before` hooks for `key` that it gets with them.
       #
-      # @param key [Symbol, String] The registry key to hook after
-      # @param extensions [Array<Module>] Extension modules to include
-      # @raise [Exceptions::UnknownHookTarget] If key is not registered
-      # @raise [Exceptions::InvalidExtension] If an extension is a Class or not a Module
-      # @return [void]
-      #
-      # @example
-      #   after :outputs, LoggingModule, AuditModule
+      # @raise [Exceptions::UnknownHookTarget] if `key` is not registered
+      # @raise [Exceptions::InvalidExtension] if an extension is a class or not a module
       def after(key, *extensions)
         target_key = resolve_key!(key)
         extensions.each { |extension| @hooks.add(:after, target_key, extension) }

@@ -50,8 +50,8 @@ RSpec.describe Stroma::Settings::Collection do
     end
 
     it "returns count of registry keys" do
-      settings[:actions][:ext1][:key] = :value # rubocop:disable Naming/VariableNumber
-      settings[:inputs][:ext2][:key] = :value # rubocop:disable Naming/VariableNumber
+      settings[:actions][:ext_1][:key] = :value
+      settings[:inputs][:ext_2][:key] = :value
       expect(settings.size).to eq(2)
     end
   end

@@ -1,13 +1,7 @@
 # frozen_string_literal: true
 
 module Stroma
-  # Shared utility methods for the Stroma framework.
-  #
-  # ## Purpose
-  #
-  # Provides common helper methods used across multiple Stroma components.
-  # All methods are module functions - callable as both module methods
-  # and instance methods when included.
+  # @api private
   module Utils
     module_function
 

@@ -5,6 +5,7 @@ module Stroma
 
       def stroma_matrix: () -> Matrix
 
+      # Private in Ruby. An RBS interface cannot declare a private method.
       def extensions: () { (Hooks::Factory) [self: Hooks::Factory] -> void } -> void
     end
   end
