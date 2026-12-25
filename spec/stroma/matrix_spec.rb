@@ -25,9 +25,17 @@ RSpec.describe Stroma::Matrix do
       expect(matrix_via_define.name).to eq(matrix_via_new.name)
       expect(matrix_via_define.keys).to eq(matrix_via_new.keys)
     end
+
+    it "creates a matrix without entries when no block is given" do
+      expect(described_class.define(:test).keys).to eq([])
+    end
   end
 
   describe "#initialize" do
+    it "converts a string name to a symbol" do
+      expect(described_class.new("test").name).to eq(:test)
+    end
+
     it "creates a frozen matrix with name", :aggregate_failures do
       matrix = described_class.new(:test) do
         register :inputs, Module.new
@@ -67,6 +75,12 @@ RSpec.describe Stroma::Matrix do
 
     it "returns a module" do
       expect(matrix.dsl).to be_a(Module)
+    end
+
+    it "returns the same module on subsequent access" do
+      first = matrix.dsl
+      second = matrix.dsl
+      expect(first).to be(second)
     end
   end
 

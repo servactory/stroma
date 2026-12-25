@@ -81,6 +81,15 @@ RSpec.describe Stroma::Settings::Collection do
 
   describe "#each" do
     it "yields each registry key and settings" do
+      actions = settings[:actions]
+      inputs = settings[:inputs]
+
+      expect { |block| settings.each(&block) }.to yield_successive_args([:actions, actions], [:inputs, inputs])
+    end
+  end
+
+  describe "#map" do
+    it "passes each registry key and settings to the block" do
       settings[:actions][:ext][:key] = :value
       settings[:inputs][:ext][:key] = :value
 

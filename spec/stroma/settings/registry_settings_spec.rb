@@ -75,6 +75,18 @@ RSpec.describe Stroma::Settings::RegistrySettings do
 
   describe "#each" do
     it "yields each extension name and setting" do
+      authorization = settings[:authorization]
+      transactional = settings[:transactional]
+
+      expect { |block| settings.each(&block) }.to yield_successive_args(
+        [:authorization, authorization],
+        [:transactional, transactional]
+      )
+    end
+  end
+
+  describe "#map" do
+    it "passes each extension name and setting to the block" do
       settings[:authorization][:key] = :value
       settings[:transactional][:key] = :value
 

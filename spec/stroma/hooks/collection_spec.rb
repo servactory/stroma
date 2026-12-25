@@ -102,12 +102,20 @@ RSpec.describe Stroma::Hooks::Collection do
       hooks.add(:after, :outputs, second_module)
     end
 
-    it "yields each hook" do
-      expect(hooks.map(&:itself).size).to eq(2)
+    it "yields hooks in the order they were added" do
+      expect { |block| hooks.each(&block) }.to yield_successive_args(
+        Stroma::Hooks::Hook.new(type: :before, target_key: :actions, extension: first_module),
+        Stroma::Hooks::Hook.new(type: :after, target_key: :outputs, extension: second_module)
+      )
     end
+  end
 
-    it "yields Hook objects" do
-      expect(hooks.map(&:itself)).to all(be_a(Stroma::Hooks::Hook))
+  describe "#map" do
+    it "returns the block's result for each hook" do
+      hooks.add(:before, :actions, first_module)
+      hooks.add(:after, :outputs, second_module)
+
+      expect(hooks.map(&:target_key)).to eq(%i[actions outputs])
     end
   end
 

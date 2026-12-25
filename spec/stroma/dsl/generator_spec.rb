@@ -70,6 +70,146 @@ RSpec.describe Stroma::DSL::Generator do
     end
   end
 
+  describe "entry included callback" do
+    let(:calls) { [] }
+    let(:inputs_dsl) { entry_logging_included(:inputs) }
+    let(:outputs_dsl) { entry_logging_included(:outputs) }
+
+    def entry_logging_included(name)
+      log = calls
+      Module.new do
+        define_singleton_method(:included) { |base| log << [name, base] }
+      end
+    end
+
+    it "runs on the base class once per entry in registration order" do
+      dsl = matrix.dsl
+      base_class = Class.new { include dsl }
+
+      expect(calls).to eq([[:inputs, base_class], [:outputs, base_class]])
+    end
+
+    it "runs on each class that first receives the entries and not on its descendants" do
+      dsl = matrix.dsl
+      base_class = Class.new { include dsl }
+      base_class.class_eval { extensions { before :inputs, Module.new } }
+      first_child = Class.new(base_class) { extensions { before :outputs, Module.new } }
+      second_child = Class.new(base_class)
+      Class.new(first_child)
+
+      expect(calls).to eq(
+        [
+          [:inputs, base_class], [:outputs, base_class],
+          [:inputs, first_child], [:outputs, first_child],
+          [:inputs, second_child], [:outputs, second_child]
+        ]
+      )
+    end
+
+    context "when the callback uses the matrix and the settings of the base class" do
+      let(:inputs_dsl) do
+        Module.new do
+          def self.included(base)
+            base.stroma.settings[:inputs][:entry][:matrix_name] = base.stroma_matrix.name
+          end
+        end
+      end
+
+      let(:outputs_dsl) { Module.new }
+
+      it "finds both ready and keeps what it wrote" do
+        dsl = matrix.dsl
+        base_class = Class.new { include dsl }
+
+        expect(base_class.stroma.settings.to_h).to eq({ inputs: { entry: { matrix_name: :test } } })
+      end
+    end
+  end
+
+  describe ".extensions" do
+    let(:base_class) do
+      dsl = matrix.dsl
+      Class.new { include dsl }
+    end
+
+    let(:hook) { Module.new }
+
+    it "is private" do
+      expect { base_class.extensions }.to raise_error(NoMethodError, /private method/)
+    end
+
+    it "keeps the hooks of the first block when called again" do
+      first_hook = hook
+      second_hook = Module.new
+
+      base_class.class_eval do
+        extensions { before :inputs, first_hook }
+        extensions { before :inputs, second_hook }
+      end
+
+      expect(base_class.stroma.hooks.before(:inputs).map(&:extension)).to eq([first_hook, second_hook])
+    end
+
+    it "does not apply hooks to the class that declares them" do
+      before_hook = hook
+      after_hook = Module.new
+
+      base_class.class_eval do
+        extensions do
+          before :inputs, before_hook
+          after :inputs, after_hook
+        end
+      end
+
+      expect(base_class.ancestors - Object.ancestors).to eq([base_class, matrix.dsl])
+    end
+
+    it "runs a hook once when a child declares its parent's hook again" do
+      log = []
+      logging_hook = Module.new do
+        define_method(:perform) do
+          log << :hook
+          super()
+        end
+      end
+      base_class.define_method(:perform) { log << :base }
+      base_class.class_eval { extensions { before :inputs, logging_hook } }
+      child_class = Class.new(base_class) { extensions { before :inputs, logging_hook } }
+
+      Class.new(child_class).new.perform
+
+      expect(log).to eq(%i[hook base])
+    end
+  end
+
+  describe ".inherited" do
+    it "calls the inherited callback of the superclass" do
+      log = []
+      dsl = matrix.dsl
+      superclass = Class.new { define_singleton_method(:inherited) { |child| log << child } }
+      base_class = Class.new(superclass) { include dsl }
+      child_class = Class.new(base_class)
+
+      expect(log).to eq([base_class, child_class])
+    end
+
+    it "keeps settings that a hook's included callback writes to the child" do
+      dsl = matrix.dsl
+      hook = Module.new do
+        def self.included(base)
+          base.stroma.settings[:inputs][:auth][:enabled] = true
+        end
+      end
+      base_class = Class.new do
+        include dsl
+
+        extensions { before :inputs, hook }
+      end
+
+      expect(Class.new(base_class).stroma.settings.to_h).to eq({ inputs: { auth: { enabled: true } } })
+    end
+  end
+
   describe "inheritance" do
     let(:extension_module) do
       Module.new do

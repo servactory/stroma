@@ -1,0 +1,100 @@
+# frozen_string_literal: true
+
+RSpec.describe "Inheritance" do
+  let(:inputs) { Module.new }
+
+  let(:matrix) do
+    extension = inputs
+    Stroma::Matrix.define(:test) { register :inputs, extension }
+  end
+
+  let(:base_class) do
+    dsl = matrix.dsl
+    Class.new { include dsl }
+  end
+
+  def ancestors_below(ancestor, descendant)
+    descendant.ancestors.take_while { |mod| mod != ancestor }
+  end
+
+  describe "settings" do
+    it "gives each child its own copy of the parent's settings", :aggregate_failures do
+      base_class.stroma.settings[:inputs][:auth][:method_name] = :authorize
+      overriding_child = Class.new(base_class)
+      extending_child = Class.new(base_class)
+
+      overriding_child.stroma.settings[:inputs][:auth][:method_name] = :admin?
+      extending_child.stroma.settings[:inputs][:cache][:ttl] = 60
+
+      expect(base_class.stroma.settings.to_h).to eq({ inputs: { auth: { method_name: :authorize } } })
+      expect(overriding_child.stroma.settings.to_h).to eq({ inputs: { auth: { method_name: :admin? } } })
+      expect(extending_child.stroma.settings.to_h).to eq(
+        { inputs: { auth: { method_name: :authorize }, cache: { ttl: 60 } } }
+      )
+    end
+
+    it "lets an inherited extension read the settings of the class it is called on" do
+      auth = Module.new do
+        def role
+          self.class.stroma.settings[:inputs][:auth][:role]
+        end
+      end
+      base_class.class_eval { extensions { before :inputs, auth } }
+      base_class.stroma.settings[:inputs][:auth][:role] = :user
+      user_class = Class.new(base_class)
+      admin_class = Class.new(base_class)
+      admin_class.stroma.settings[:inputs][:auth][:role] = :admin
+
+      expect([user_class.new.role, admin_class.new.role]).to eq(%i[user admin])
+    end
+  end
+
+  describe "hooks" do
+    it "applies a hook declared after a child was created to later children only", :aggregate_failures do
+      late_hook = Module.new
+      existing_child = Class.new(base_class)
+
+      base_class.class_eval { extensions { before :inputs, late_hook } }
+      grandchild = Class.new(existing_child)
+      later_child = Class.new(base_class)
+
+      expect(ancestors_below(base_class, existing_child)).to eq([existing_child])
+      expect(ancestors_below(base_class, grandchild)).to eq([grandchild, existing_child])
+      expect(ancestors_below(base_class, later_child)).to eq([later_child, late_hook, inputs])
+    end
+  end
+
+  describe "two matrices with the same key" do
+    let(:other_inputs) { Module.new }
+    let(:hook) { Module.new }
+    let(:other_hook) { Module.new }
+
+    let(:other_base_class) do
+      extension = other_inputs
+      other_matrix = Stroma::Matrix.define(:other) { register :inputs, extension }
+      Class.new { include other_matrix.dsl }
+    end
+
+    before do
+      { base_class => hook, other_base_class => other_hook }.each do |service_class, extension|
+        service_class.class_eval { extensions { before :inputs, extension } }
+      end
+    end
+
+    it "gives a child only the entry and hooks of its own matrix", :aggregate_failures do
+      child = Class.new(base_class)
+      other_child = Class.new(other_base_class)
+
+      expect(ancestors_below(base_class, child)).to eq([child, hook, inputs])
+      expect(ancestors_below(other_base_class, other_child)).to eq([other_child, other_hook, other_inputs])
+    end
+
+    it "keeps settings under that key separate", :aggregate_failures do
+      base_class.stroma.settings[:inputs][:auth][:role] = :user
+      other_base_class.stroma.settings[:inputs][:auth][:role] = :admin
+
+      expect(base_class.stroma.settings.to_h).to eq({ inputs: { auth: { role: :user } } })
+      expect(other_base_class.stroma.settings.to_h).to eq({ inputs: { auth: { role: :admin } } })
+    end
+  end
+end

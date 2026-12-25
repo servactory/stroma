@@ -146,6 +146,21 @@ RSpec.describe Stroma::Hooks::Applier do
       end
     end
 
+    context "when only some entries are in ancestors" do
+      let(:before_extension) { Module.new }
+
+      it "includes the missing entries together with the hooks" do
+        target_class.include(inputs_dsl)
+        hooks.add(:before, :outputs, before_extension)
+
+        applier.apply!
+
+        expect(target_class.ancestors - Object.ancestors).to eq(
+          [target_class, before_extension, outputs_dsl, inputs_dsl]
+        )
+      end
+    end
+
     context "when entries are already in ancestors" do
       before do
         target_class.include(outputs_dsl)

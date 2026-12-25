@@ -17,6 +17,13 @@ RSpec.describe Stroma::Settings::Setting do
       setting[:options] = { enabled: true, timeout: 30 }
       expect(setting[:options]).to eq({ enabled: true, timeout: 30 })
     end
+
+    it "returns the stored value itself, so in-place changes accumulate" do
+      (setting[:list] ||= []) << 1
+      setting[:list] << 2
+
+      expect(setting[:list]).to eq([1, 2])
+    end
   end
 
   describe "#key?" do
@@ -82,6 +89,14 @@ RSpec.describe Stroma::Settings::Setting do
       result[:new_key] = :new_value
       expect(setting.key?(:new_key)).to be(false)
     end
+
+    it "copies nested hashes" do
+      setting[:options] = { enabled: true }
+
+      setting.to_h[:options][:enabled] = false
+
+      expect(setting[:options]).to eq({ enabled: true })
+    end
   end
 
   describe "#fetch" do
@@ -98,8 +113,8 @@ RSpec.describe Stroma::Settings::Setting do
     end
 
     it "yields block for non-existent key" do
-      result = setting.fetch(:unknown, :from_block)
-      expect(result).to eq(:from_block)
+      result = setting.fetch(:unknown) { |key| "no #{key}" }
+      expect(result).to eq("no unknown")
     end
 
     it "raises KeyError when key not found and no default" do
@@ -109,6 +124,15 @@ RSpec.describe Stroma::Settings::Setting do
 
   describe "#each" do
     it "yields each key-value pair" do
+      setting[:a] = 1
+      setting[:b] = 2
+
+      expect { |block| setting.each(&block) }.to yield_successive_args([:a, 1], [:b, 2])
+    end
+  end
+
+  describe "#map" do
+    it "passes each key-value pair to the block" do
       setting[:a] = 1
       setting[:b] = 2
       pairs = setting.map { |k, v| [k, v] }
@@ -137,6 +161,22 @@ RSpec.describe Stroma::Settings::Setting do
     it "deep copies nested hashes" do
       copy[:options][:enabled] = false
       expect(setting[:options][:enabled]).to be(true)
+    end
+
+    it "deep copies hashes inside nested hashes" do
+      setting[:options] = { retry: { limit: 3 } }
+
+      copy[:options][:retry][:limit] = 5
+
+      expect(setting[:options]).to eq({ retry: { limit: 3 } })
+    end
+
+    it "copies strings" do
+      setting[:queue] = +"default"
+
+      copy[:queue] << "_low"
+
+      expect(setting[:queue]).to eq("default")
     end
 
     it "deep copies nested arrays" do
