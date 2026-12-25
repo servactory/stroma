@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
+require "forwardable"
 require "zeitwerk"
 
 loader = Zeitwerk::Loader.for_gem
-loader.ignore("#{__dir__}/stroma/test_kit/rspec")
 loader.inflector.inflect(
   "dsl" => "DSL"
 )

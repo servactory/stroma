@@ -2,3 +2,7 @@ inherit_gem: { servactory-rubocop: rubocop-gem.yml }
 
 Style/Documentation:
   Enabled: false
+
+RSpec/DescribeClass:
+  Exclude:
+    - spec/integration/**/*

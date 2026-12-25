@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require "zeitwerk"
-require "forwardable"
 require "stroma"
 
 # loader = Zeitwerk::Loader.new
@@ -16,6 +14,8 @@ RSpec.configure do |config|
 
   # Disable RSpec exposing methods globally on `Module` and `main`
   config.disable_monkey_patching!
+
+  config.order = :random
 
   config.expect_with :rspec do |c|
     c.syntax = :expect
