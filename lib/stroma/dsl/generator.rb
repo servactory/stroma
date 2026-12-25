@@ -32,7 +32,7 @@ module Stroma
 
               # `included` runs again when a class or its descendant repeats the `include`:
               # a new State would drop the hooks and settings it already has.
-              unless base.instance_variable_get(:@stroma_matrix).equal?(mtx)
+              unless base.stroma_matrix.equal?(mtx)
                 base.instance_variable_set(:@stroma_matrix, mtx)
                 base.instance_variable_set(:@stroma, State.new)
               end

@@ -34,9 +34,9 @@ module MyLib
   class UserService < Base
     authorize_with :check_permissions
 
-    stroma.settings.each { |pair| pair.first.to_proc }
-    stroma.settings[:actions].each { |pair| pair.first.to_proc }
-    stroma.settings[:actions][:authorization].each { |pair| pair.first.to_proc }
+    stroma.settings.map(&:first)
+    stroma.settings[:actions].map(&:first)
+    stroma.settings[:actions][:authorization].map(&:first)
     stroma.settings[:actions][:authorization].fetch("method_name")
   end
 end
