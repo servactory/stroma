@@ -312,15 +312,17 @@ RSpec.describe Stroma::Settings::Setting do
     end
 
     it "copies only the outer level of a set and a struct", :aggregate_failures do
-      setting[:set] = Set[[1]]
-      setting[:struct] = Struct.new(:list).new([1])
+      list = [1]
+      setting[:set] = Set[list]
+      setting[:struct] = Struct.new(:list, :limit).new(list, 1)
 
       copy[:set] << [2]
-      copy[:struct].list = [2]
+      copy[:struct].limit = 2
 
       expect(setting[:set]).to eq(Set[[1]])
-      expect(setting[:struct].list).to eq([1])
-      expect(copy[:set].first).to be(setting[:set].first)
+      expect(setting[:struct].limit).to eq(1)
+      expect(copy[:set].first).to be(list)
+      expect(copy[:struct].list).to be(list)
     end
 
     it "makes mutable copies of a frozen array, hash and string", :aggregate_failures do

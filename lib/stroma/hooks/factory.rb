@@ -30,7 +30,7 @@ module Stroma
 
       # Places `extensions` below the `key` entry in the ancestors, the first one on top.
       # A subclass that already inherits the entries gets them above all entries instead,
-      # still below the `before` hooks for `key` that it gets with them.
+      # still below the `before` hooks for `key` declared in the same class.
       #
       # @raise [Exceptions::UnknownHookTarget] if `key` is not registered
       # @raise [Exceptions::InvalidExtension] if an extension is a class or not a module

@@ -68,6 +68,7 @@ module Stroma
           end
 
           # Before Ruby 4.0, `dup` of a class does not call the `initialize_copy` below; `clone` does.
+          # TODO: Remove this method when `required_ruby_version` reaches 4.0.
           def dup
             super.tap { |copy| copy.instance_variable_set(:@stroma, @stroma.dup) }
           end

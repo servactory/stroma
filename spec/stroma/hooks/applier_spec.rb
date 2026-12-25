@@ -138,7 +138,7 @@ RSpec.describe Stroma::Hooks::Applier do
           applier.apply!
         end
 
-        it "each hook is adjacent to its target entry", :aggregate_failures do
+        it "positions before hook above its entry and after hook below its entry", :aggregate_failures do
           ancestors = target_class.ancestors
           expect(ancestors.index(before_inputs_extension)).to be < ancestors.index(inputs_dsl)
           expect(ancestors.index(after_outputs_extension)).to be > ancestors.index(outputs_dsl)

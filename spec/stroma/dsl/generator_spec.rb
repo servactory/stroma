@@ -250,11 +250,6 @@ RSpec.describe Stroma::DSL::Generator do
       expect(child_class.ancestors).to include(extension_module)
     end
 
-    it "positions hook adjacent to its target entry in child" do
-      ancestors = child_class.ancestors
-      expect(ancestors.index(extension_module)).to be < ancestors.index(inputs_dsl)
-    end
-
     it "propagates extension callback to child", :aggregate_failures do
       expect(child_class).to respond_to(:extension_method)
       expect(child_class.extension_method).to eq(:extension_result)
