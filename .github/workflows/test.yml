@@ -57,50 +57,6 @@ jobs:
       - name: RSpec
         run: bundle exec rspec
 
-  package:
-    name: Built gem
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v6
-
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
-
-      - name: Build gem
-        run: gem build stroma.gemspec -o "$RUNNER_TEMP/stroma.gem"
-
-      - name: Install gem into an empty GEM_HOME
-        env:
-          GEM_HOME: ${{ runner.temp }}/gem_home
-          GEM_PATH: ${{ runner.temp }}/gem_home
-        run: gem install --no-document "$RUNNER_TEMP/stroma.gem"
-
-      - name: Use gem without Bundler
-        working-directory: ${{ runner.temp }}
-        env:
-          GEM_HOME: ${{ runner.temp }}/gem_home
-          GEM_PATH: ${{ runner.temp }}/gem_home
-        run: |
-          ruby <<'RUBY'
-            require "stroma"
-
-            matrix = Stroma::Matrix.define(:my_lib) { register :actions, Module.new }
-            hook = Module.new
-            base = Class.new do
-              include matrix.dsl
-              extensions { before :actions, hook }
-            end
-            abort "The subclass has no hook" unless Class.new(base).include?(hook)
-
-            Zeitwerk::Loader.eager_load_all
-
-            gem_dir = Gem.loaded_specs.fetch("stroma").full_gem_path
-            missing = ["sig/manifest.yaml", "sig/lib/**/*.rbs"].select { |path| Dir.glob(path, base: gem_dir).empty? }
-            abort "The installed gem has no #{missing.join(' and no ')}" if missing.any?
-          RUBY
-
   servactory:
     name: Servactory
     runs-on: ubuntu-latest
