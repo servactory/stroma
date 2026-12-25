@@ -16,39 +16,27 @@
   <a href="https://rubygems.org/gems/stroma"><img src="https://img.shields.io/gem/v/stroma?logo=rubygems&logoColor=fff" alt="Gem version"></a>
   <a href="https://github.com/servactory/stroma/releases"><img src="https://img.shields.io/github/release-date/servactory/stroma" alt="Release Date"></a>
   <a href="https://rubygems.org/gems/stroma"><img src="https://img.shields.io/gem/dt/stroma" alt="Downloads"></a>
-  <a href="https://www.ruby-lang.org"><img src="https://img.shields.io/badge/Ruby-3.2+-red" alt="Ruby version"></a>
+  <a href="https://www.ruby-lang.org"><img src="https://img.shields.io/badge/Ruby-3.3+-red" alt="Ruby version"></a>
 </p>
-
-<!--
-## 📚 Documentation
-
-See [stroma.servactory.com](https://stroma.servactory.com) for documentation, including:
-
-- Architecture overview
-- Registry and DSL modules
-- Hooks and extensions
-- Settings hierarchy
-- API reference
--->
 
 ## 💡 Why Stroma?
 
-Building modular DSLs shouldn't require reinventing the wheel. Stroma provides a structured approach for library authors to compose DSL modules with:
+Stroma gives library authors a way to compose a DSL from modules and let users extend it:
 
-- 🔌 **Module Registration** - Register DSL modules at boot time, compose them into a unified interface
-- 🧱 **Structured Composition** - Include all registered modules automatically via single DSL entry point
-- 🏛️ **Inheritance Safe** - Per-class state isolation with automatic deep copying
-- 🪝 **Extension Hooks** - Optional before/after hooks for user customization
-- ⚙️ **Extension Settings** - Three-level hierarchical storage for extension configuration
-- 🔒 **Thread Safe** - Immutable registry after finalization, safe concurrent reads
+- 🔌 **Module Registration** - Register DSL modules under keys in one matrix
+- 🧱 **Structured Composition** - One `include` in the base class sets up every registered module
+- 🏛️ **Inheritance Safe** - Each subclass gets its own copy of hooks and settings
+- 🪝 **Extension Hooks** - Optional `before`/`after` hooks place user modules around a registered one
+- ⚙️ **Extension Settings** - Three-level storage for extension configuration
+- 🔒 **Thread Safe** - The registry is immutable once defined and can be read from any thread. This does not cover `stroma.settings`: reading it creates missing levels
 
 ## 🧬 Concept
 
 Stroma is a foundation for library authors building DSL-driven frameworks (service objects, form objects, decorators, etc.).
 
 **Core lifecycle:**
-1. **Define** - Create a Matrix with DSL modules at boot time
-2. **Include** - Classes include the matrix's DSL to gain all modules
+1. **Define** - Create a matrix and register DSL modules in it
+2. **Include** - Include the matrix's DSL in your base class, which calls `included` of every registered module
 3. **Extend** (optional) - Add cross-cutting logic via `before`/`after` hooks
 
 ## 🚀 Quick Start
@@ -56,10 +44,71 @@ Stroma is a foundation for library authors building DSL-driven frameworks (servi
 ### Installation
 
 ```ruby
-spec.add_dependency "stroma", ">= 0.4"
+spec.add_dependency "stroma", ">= 0.5"
 ```
 
 ### Define your library's DSL
+
+Write a module for each part of the DSL. This library has two: `input` declares an attribute, `make` adds a step to run.
+
+```ruby
+require "stroma"
+
+module MyLib
+  module Inputs
+    module DSL
+      def self.included(base)
+        base.extend(ClassMethods)
+        base.include(InstanceMethods)
+      end
+
+      module ClassMethods
+        def input(name)
+          attr_accessor name
+        end
+      end
+
+      module InstanceMethods
+        def initialize(**inputs)
+          inputs.each { |name, value| public_send(:"#{name}=", value) }
+        end
+      end
+    end
+  end
+
+  module Actions
+    module DSL
+      def self.included(base)
+        base.extend(ClassMethods)
+        base.include(InstanceMethods)
+      end
+
+      module ClassMethods
+        def make(method_name)
+          (stroma.settings[:actions][:steps][:names] ||= []) << method_name
+        end
+
+        def call(**inputs)
+          new(**inputs).call
+        end
+      end
+
+      module InstanceMethods
+        def call
+          names = self.class.stroma.settings[:actions][:steps].fetch(:names, [])
+          names.map { |name| send(name) }.last
+        end
+      end
+    end
+  end
+end
+```
+
+Include instance methods from `included`, as above. A method defined directly in `Inputs::DSL` would be missing from your base class, and from its subclasses until one of their ancestors declares a hook: only then does Stroma add the registered module itself to `ancestors`.
+
+Stroma can call `included` again on subclasses, so it must be safe to repeat. `extend` and `include` are; assigning an initial value is not.
+
+Register the modules in a matrix:
 
 ```ruby
 module MyLib
@@ -83,41 +132,25 @@ end
 
 ### Usage
 
-Create an intermediate class with lifecycle hooks:
-
 ```ruby
-class ApplicationService < MyLib::Base
-  # Add lifecycle hooks (optional)
-  extensions do
-    before :actions, ApplicationService::Extensions::Rollbackable::DSL
-  end
-end
-```
+class GreetUser < MyLib::Base
+  input :name
 
-Build services that inherit extension functionality:
-
-```ruby
-class UserService < ApplicationService
-  # DSL method from Rollbackable extension
-  on_rollback(...)
-
-  input :email, type: String
-
-  make :create_user
+  make :greet
 
   private
 
-  def create_user
-    # implementation
+  def greet
+    "Hello, #{name}!"
   end
 end
-```
 
-Extensions allow you to add cross-cutting concerns like transactions, authorization, and rollback support. See [extension examples](https://github.com/servactory/servactory/tree/main/examples/application_service/extensions) for implementation details.
+GreetUser.call(name: "Ada") # => "Hello, Ada!"
+```
 
 ## 🧩 Building Extensions
 
-Extensions are standard Ruby modules that hook into the DSL lifecycle. Stroma places them at the correct position in the method chain, so `super` naturally flows through all registered extensions.
+An extension is a Ruby module that a class places before or after a registered module. It overrides a method of your library, here `call`, and continues with `super`.
 
 ### Define an extension
 
@@ -135,16 +168,17 @@ module Authorization
   end
 
   module InstanceMethods
-    def call(...)
+    def call
       method_name = self.class.stroma.settings[:actions][:authorization][:method_name]
-      send(method_name) if method_name
+      raise "Not authorized" if method_name && !send(method_name)
+
       super
     end
   end
 end
 ```
 
-`ClassMethods` provides the class-level DSL. `InstanceMethods` overrides the orchestrator method defined by your library (here `call`) and delegates via `super`. Split them into separate files as the extension grows.
+The three levels of `stroma.settings` are the registered key, the extension and the option.
 
 ### Register the extension
 
@@ -156,31 +190,110 @@ class ApplicationService < MyLib::Base
 end
 ```
 
-`before` places the module so its `call` executes **before** the `:actions` entry. Use `after` for post-processing. Multiple modules in one call: `before :actions, ModA, ModB`.
+`before` and `after` accept several modules: `before :actions, ModA, ModB`. An unknown key or an argument that is not a module raises a subclass of `Stroma::Exceptions::Base` where the hook is declared.
 
 ### Use in a service
 
 ```ruby
-class UserService < ApplicationService
-  authorize_with :check_permissions
+class DeleteUser < ApplicationService
+  authorize_with :admin?
 
-  input :email, type: String
+  input :role
 
-  make :create_user
+  make :delete_user
 
   private
 
-  def check_permissions
-    # authorization logic
+  def admin?
+    role == :admin
   end
 
-  def create_user
-    # runs only after check_permissions passes
+  def delete_user
+    "deleted"
+  end
+end
+
+DeleteUser.call(role: :admin) # => "deleted"
+DeleteUser.call(role: :guest) # raises "Not authorized"
+```
+
+Servactory has [examples of extensions](https://github.com/servactory/servactory/tree/main/examples/application_service/extensions) for transactions, authorization, rollback and more.
+
+### Hook order
+
+```ruby
+module Transaction
+  def call
+    puts "begin"
+    super.tap { puts "commit" }
+  end
+end
+
+module Audit
+  def call = super.tap { puts "audit" }
+end
+
+module Notify
+  def call = super.tap { puts "notify" }
+end
+
+class BillingService < MyLib::Base
+  extensions do
+    before :actions, Transaction
+    after :actions, Audit, Notify
+  end
+end
+
+class ChargeCard < BillingService
+  make :charge
+
+  private
+
+  def charge
+    puts "charge"
+  end
+end
+
+ChargeCard.call # prints begin, charge, notify, audit, commit
+```
+
+Ruby looks `call` up in `ChargeCard.ancestors`, from left to right:
+
+```
+ChargeCard → Transaction → Actions::DSL → Audit → Notify → Inputs::DSL → BillingService → MyLib::Base → Actions::DSL::InstanceMethods
+```
+
+`Actions::DSL::InstanceMethods` holds the `call` that runs the steps, so every hook is outside it.
+
+- **`before` and `after` set a place in this chain, not a moment.** Either kind can run code on both sides of `super`. Code before `super` runs from left to right, code after it from right to left, which is why `notify` precedes `audit`.
+- **`before` hooks are outside `after` hooks.** Here `Notify` runs before the commit. To notify after it, declare `before :actions, Notify, Transaction`: of several hooks of one kind, the first declared is outermost.
+- **The last registered module is outermost.** `:actions` is registered after `:inputs`, so it and its hooks are outside `:inputs` and its hooks.
+- **Without `super` the chain stops.** Everything to the right is skipped, without an error. This also applies to a `call` defined in `ChargeCard`, which comes before every hook, and to one defined directly in `Actions::DSL`, which would cut off `Audit` and `Notify`.
+- **Hooks apply to subclasses created after the declaration.** `BillingService` itself and subclasses that already exist do not get them.
+- **Hooks of a subclass wrap everything it inherits.** If `ChargeCard` declares an `after` hook, its subclasses run that hook outside `Transaction`. Declare extensions whose relative order matters in one class.
+- **A module appears in the chain once.** Declaring an inherited hook again does not move it.
+
+### Settings and inheritance
+
+A subclass copies the hooks and settings of its parent when it is created. Hashes, arrays and strings are copied at every level of nesting. Classes, modules and objects that cannot be duplicated are shared with the parent; any other object is copied with `dup`.
+
+Stroma calls `included` of an extension on every subclass that gets the hook, after copying the settings. Assigning a default there would overwrite the inherited value, so set it only when it is missing:
+
+```ruby
+module Retryable
+  def self.included(base)
+    settings = base.stroma.settings[:actions][:retryable]
+    settings[:attempts] = 3 unless settings.key?(:attempts)
   end
 end
 ```
 
-Settings and hooks are deep-copied on inheritance — each subclass has independent configuration.
+### Rails
+
+If your application defines a matrix itself:
+
+- Do not register modules from `app/` in a matrix defined outside the autoload paths: after a reload the matrix keeps the old modules. Keep the matrix in `app/` too, or move the modules out of the autoload paths.
+- Declare hooks in the body of the base class. In production, hooks declared in `after_initialize` miss the subclasses that eager loading has already created.
 
 ## 💎 Projects Using Stroma
 
