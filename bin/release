@@ -3,9 +3,42 @@ set -e
 
 cd "$(dirname "$0")/.."
 
+fail() {
+  printf 'Not released: %s\n' "$1" >&2
+  exit 1
+}
+
 VERSION=$(ruby -r./lib/stroma/version -e "puts Stroma::VERSION::STRING")
 GEM_NAME="stroma"
 GEM_FILE="gems/${GEM_NAME}-${VERSION}.gem"
+TAG="v${VERSION}"
+
+# Assigned before it is tested: inside [ ] a failing git status would read as a clean tree.
+CHANGES=$(git status --porcelain --untracked-files=all)
+if [ -n "$CHANGES" ]; then
+  fail "the working tree has uncommitted or untracked files. Commit or remove them:
+${CHANGES}"
+fi
+
+BRANCH=$(git branch --show-current)
+if [ "$BRANCH" != "main" ]; then
+  fail "the current branch is '${BRANCH:-detached HEAD}'. Switch to main: git switch main"
+fi
+
+git fetch origin || fail "git fetch origin failed, so main cannot be compared with origin/main. Fix the error above and run again."
+
+HEAD_COMMIT=$(git rev-parse HEAD)
+MAIN_COMMIT=$(git rev-parse --verify --quiet "refs/remotes/origin/main^{commit}") ||
+  fail "origin has no main branch. Check the remote: git remote -v"
+if [ "$HEAD_COMMIT" != "$MAIN_COMMIT" ]; then
+  fail "main is at ${HEAD_COMMIT}, origin/main is at ${MAIN_COMMIT}. Pull or push main until they match."
+fi
+
+TAG_COMMIT=$(git rev-parse --verify --quiet "refs/tags/${TAG}^{commit}") ||
+  fail "there is no tag ${TAG}. Create and push it: git tag ${TAG} && git push origin ${TAG}"
+if [ "$TAG_COMMIT" != "$HEAD_COMMIT" ]; then
+  fail "tag ${TAG} is at ${TAG_COMMIT}, main is at ${HEAD_COMMIT}. If ${VERSION} is already released, set a new version in lib/stroma/version.rb."
+fi
 
 mkdir -p gems
 
