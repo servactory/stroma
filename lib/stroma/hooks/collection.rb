@@ -67,6 +67,7 @@ module Stroma
 
       protected
 
+      # Lets {#initialize_copy} read the hooks of the original.
       attr_reader :collection
     end
   end

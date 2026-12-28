@@ -85,10 +85,12 @@ module Stroma
 
       protected
 
+      # Lets {#initialize_copy} read the data of the original.
       attr_reader :data
 
       private
 
+      # Returns a copy, with copied contents for a hash and an array, or the value itself if it is shared.
       def deep_dup(value)
         copy = dup_or_share(value)
         return copy if copy.equal?(value)
@@ -100,6 +102,7 @@ module Stroma
         end
       end
 
+      # Changes `hash`, which is a copy already: its values and default are replaced with copies, its keys are not.
       def deep_dup_hash_contents(hash)
         hash.default = deep_dup(hash.default) unless hash.default.nil?
         hash.transform_values! { |value| deep_dup(value) }

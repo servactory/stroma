@@ -14,6 +14,7 @@ module Stroma
     # @return [Settings::Collection]
     attr_reader :settings
 
+    # Starts without hooks and settings. A subclass gets a copy of its parent's state.
     def initialize
       @hooks = Hooks::Collection.new
       @settings = Settings::Collection.new

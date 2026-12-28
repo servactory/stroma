@@ -60,6 +60,7 @@ module Stroma
 
       protected
 
+      # Lets {#initialize_copy} read the settings of the original.
       attr_reader :storage
     end
   end

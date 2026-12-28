@@ -34,8 +34,10 @@ module Stroma
           @stroma_matrix = matrix
 
           class << self
+            # Lets `included` read the matrix: a method does not see the local variable `matrix`.
             attr_reader :stroma_matrix
 
+            # Gives `base` the class methods and a {State}, then calls `included` of every registered module.
             def included(base)
               mtx = stroma_matrix
               base.extend(self::ClassMethods)
@@ -66,14 +68,18 @@ module Stroma
 
       private
 
+      # Returns the module that extends the class: the methods listed in {Matrix#dsl}, `dup` and `initialize_copy`.
       def build_class_methods # rubocop:disable Metrics/MethodLength, Metrics/AbcSize
         Module.new do
+          # Returns the {Matrix} whose DSL the class included last, or the one it got from its parent.
           attr_reader :stroma_matrix
 
+          # Returns the {State} of the class. If `inherited` did not run for a subclass, it starts empty.
           def stroma
             @stroma ||= State.new
           end
 
+          # Gives the subclass the matrix and a copy of the hooks and settings, then applies the hooks to it.
           def inherited(child)
             super
             child.instance_variable_set(:@stroma_matrix, stroma_matrix)
@@ -90,11 +96,13 @@ module Stroma
 
           private
 
+          # Gives the copied class hooks and settings of its own, at first the same as those of the original.
           def initialize_copy(original)
             super
             @stroma = @stroma.dup
           end
 
+          # Runs the block in a new {Hooks::Factory}, so `before` and `after` in it declare the hooks of this class.
           def extensions(&block)
             Hooks::Factory.new(stroma.hooks, stroma_matrix).instance_eval(&block)
           end

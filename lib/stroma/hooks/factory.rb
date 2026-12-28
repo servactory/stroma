@@ -91,6 +91,7 @@ module Stroma
 
       private
 
+      # Returns the key as a symbol. Raises {Exceptions::UnknownHookTarget} if the matrix does not have it.
       def resolve_key!(key)
         return key.to_sym if key.respond_to?(:to_sym) && @matrix.key?(key)
 

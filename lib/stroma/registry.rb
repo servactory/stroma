@@ -78,6 +78,7 @@ module Stroma
 
     private
 
+    # Raises {Exceptions::KeyAlreadyRegistered} if an entry has the key. Expects a symbol, as the stored keys are.
     def ensure_key_available!(key)
       return if @entries.none? { |entry| entry.key == key }
 
@@ -85,6 +86,7 @@ module Stroma
             "Key #{key.inspect} already registered in #{@matrix_name.inspect}"
     end
 
+    # Raises {Exceptions::InvalidExtension} unless `extension` is a module. A class passes too.
     def ensure_module!(key, extension)
       return if extension.is_a?(Module)
 
@@ -93,6 +95,7 @@ module Stroma
             "got #{extension.inspect} (#{extension.class})"
     end
 
+    # Raises {Exceptions::RegistryNotFinalized} before {#finalize!}, while the list can still grow.
     def ensure_finalized!
       return if @finalized
 
