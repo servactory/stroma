@@ -24,14 +24,13 @@ Gem::Specification.new do |spec|
 
   spec.metadata["rubygems_mfa_required"] = "true"
 
-  spec.files = Dir["lib/**/*", "Rakefile", "README.md"]
+  spec.files = Dir["lib/**/*", "sig/manifest.yaml", "sig/lib/**/*", "README.md", "LICENSE", ".yardopts"]
   spec.require_paths = ["lib"]
 
-  spec.required_ruby_version = Gem::Requirement.new(">= 3.2")
+  spec.required_ruby_version = Gem::Requirement.new(">= 3.3")
 
   spec.add_dependency "zeitwerk", ">= 2.6"
 
-  spec.add_development_dependency "appraisal", ">= 2.5"
   spec.add_development_dependency "rake", ">= 13.2"
   spec.add_development_dependency "rbs", ">= 3.8"
   spec.add_development_dependency "rspec", ">= 3.13"

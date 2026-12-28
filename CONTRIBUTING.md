@@ -17,7 +17,10 @@ Start by forking the [Stroma repository](https://github.com/servactory/stroma/fo
 ```bash
 git clone https://github.com/YOUR_USERNAME/stroma.git
 cd stroma
+bundle install
 ```
+
+Stroma requires Ruby 3.3 or later. `.ruby-version` names the version used for development.
 
 ### 3. Create a Feature Branch
 
@@ -33,21 +36,36 @@ Use a descriptive branch name that reflects the changes you're making (e.g., `fi
 - Add tests for new functionality
 - Update documentation as needed
 
-### 5. Commit Your Changes
+### 5. Run the Checks
 
 ```bash
-git commit -am "Add some feature"
+bundle exec rspec
+bundle exec rubocop
+```
+
+Steep needs the RBS collection. Install it before the first run and whenever `rbs_collection.lock.yaml` changes:
+
+```bash
+bundle exec rbs collection install --frozen
+bundle exec steep check
+```
+
+### 6. Commit Your Changes
+
+```bash
+git add .
+git commit -m "Add some feature"
 ```
 
 Write clear, concise commit messages that describe what changed and why.
 
-### 6. Push to Your Fork
+### 7. Push to Your Fork
 
 ```bash
 git push origin my-new-feature
 ```
 
-### 7. Create a Pull Request
+### 8. Create a Pull Request
 
 Visit the [original repository](https://github.com/servactory/stroma) and create a new Pull Request from your feature branch.
 

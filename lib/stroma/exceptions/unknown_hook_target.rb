@@ -2,34 +2,16 @@
 
 module Stroma
   module Exceptions
-    # Raised when using an invalid hook target key
+    # Raised by {Hooks::Factory#before} and {Hooks::Factory#after} for a key the matrix does not have. Use one
+    # of the keys listed in the message; `stroma_matrix.keys` of the class returns the same list.
     #
-    # ## Purpose
-    #
-    # Indicates that an unknown key was used as a hook target in the
-    # extensions block. Only registered DSL module keys can be used
-    # as hook targets.
-    #
-    # ## Usage
-    #
-    # Raised when using an invalid key in extensions block:
-    #
-    # ```ruby
-    # # Library Base class (includes Stroma::DSL via library's DSL module)
-    # class MyLib::Base
-    #   include MyLib::DSL  # MyLib::DSL includes Stroma::DSL
-    #
-    #   extensions do
-    #     before :unknown_key, SomeModule
-    #     # Raises: Stroma::Exceptions::UnknownHookTarget
+    # @example
+    #   class ApplicationService < MyLib::Base
+    #     extensions do
+    #       before :authorization, Authorization
+    #     end
     #   end
-    # end
-    # ```
-    #
-    # ## Integration
-    #
-    # Valid hook target keys are determined by registered DSL modules.
-    # Check Stroma::Registry.keys for the list of valid targets.
+    #   # raises UnknownHookTarget: Unknown hook target :authorization for :my_lib. Valid: :inputs, :actions
     class UnknownHookTarget < Base
     end
   end

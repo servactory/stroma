@@ -7,13 +7,13 @@ module Stroma
 
       def initialize: (?Hash[Symbol, RegistrySettings] storage) -> void
 
-      def initialize_dup: (Collection original) -> void
+      def initialize_copy: (Collection original) -> void
 
       def []: (Symbol | String registry_key) -> RegistrySettings
 
-      def each: () { (Symbol, RegistrySettings) -> void } -> Hash[Symbol, RegistrySettings]
+      def each: () { ([Symbol, RegistrySettings]) -> void } -> Hash[Symbol, RegistrySettings]
 
-      def map: [T] () { (Symbol, RegistrySettings) -> T } -> Array[T]
+      def map: [T] () { ([Symbol, RegistrySettings]) -> T } -> Array[T]
 
       def keys: () -> Array[Symbol]
 
@@ -23,7 +23,7 @@ module Stroma
 
       def to_h: () -> Hash[Symbol, Hash[Symbol, Hash[Symbol, untyped]]]
 
-      # Protected in Ruby; declared here for Steep visibility in initialize_dup
+      # Protected in Ruby. RBS has no `protected`, and Steep rejects the call in initialize_copy if this is private.
       attr_reader storage: Hash[Symbol, RegistrySettings]
     end
   end

@@ -7,7 +7,7 @@ module Stroma
 
       def initialize: (?Hash[Symbol, untyped] data) -> void
 
-      def initialize_dup: (Setting original) -> void
+      def initialize_copy: (Setting original) -> void
 
       def []: (Symbol key) -> untyped
 
@@ -17,9 +17,9 @@ module Stroma
 
       def keys: () -> Array[Symbol]
 
-      def each: () { (Symbol, untyped) -> void } -> Hash[Symbol, untyped]
+      def each: () { ([Symbol, untyped]) -> void } -> Hash[Symbol, untyped]
 
-      def map: [T] () { (Symbol, untyped) -> T } -> Array[T]
+      def map: [T] () { ([Symbol, untyped]) -> T } -> Array[T]
 
       def empty?: () -> bool
 
@@ -27,17 +27,20 @@ module Stroma
 
       def to_h: () -> Hash[Symbol, untyped]
 
-      # Note: Ruby implementation uses splat args: fetch(key, *args, &block)
-      def fetch: (Symbol key) -> untyped
-               | (Symbol key, untyped default) -> untyped
-               | (Symbol key) { (Symbol) -> untyped } -> untyped
+      def fetch: (Symbol | String key) -> untyped
+               | (Symbol | String key, untyped default) -> untyped
+               | (Symbol | String key) { (Symbol) -> untyped } -> untyped
 
-      # Protected in Ruby; declared here for Steep visibility in initialize_dup
+      # Protected in Ruby. RBS has no `protected`, and Steep rejects the call in initialize_copy if this is private.
       attr_reader data: Hash[Symbol, untyped]
 
       private
 
-      def deep_dup: (untyped obj) -> untyped
+      def deep_dup: (untyped value) -> untyped
+
+      def deep_dup_hash_contents: (Hash[untyped, untyped] hash) -> Hash[untyped, untyped]
+
+      def dup_or_share: (untyped value) -> untyped
     end
   end
 end

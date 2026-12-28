@@ -2,29 +2,15 @@
 
 module Stroma
   module Exceptions
-    # Raised when accessing registry before finalization
+    # Raised by {Matrix#entries}, {Matrix#keys} and {Matrix#key?} inside the {Matrix.define} block, where
+    # the list is not complete yet. Read them from the matrix that {Matrix.define} returns.
     #
-    # ## Purpose
-    #
-    # Indicates that the Stroma::Registry was accessed before finalize! was called.
-    # The registry must be finalized before it can be used to ensure all DSL modules
-    # are registered in the correct order.
-    #
-    # ## Usage
-    #
-    # Raised when accessing registry methods before finalization:
-    #
-    # ```ruby
-    # # Before finalize! is called
-    # Stroma::Registry.entries
-    # # Raises: Stroma::Exceptions::RegistryNotFinalized
-    # ```
-    #
-    # ## Integration
-    #
-    # This exception typically indicates that Stroma::DSL module was not
-    # properly loaded. Ensure stroma gem is properly required before
-    # defining service classes.
+    # @example
+    #   Stroma::Matrix.define(:my_lib) do
+    #     register :inputs, Inputs::DSL
+    #     keys
+    #   end
+    #   # raises RegistryNotFinalized: Registry for :my_lib not finalized
     class RegistryNotFinalized < Base
     end
   end

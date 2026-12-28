@@ -2,76 +2,30 @@
 
 module Stroma
   module DSL
-    # Generates a DSL module scoped to a specific Matrix.
+    # Builds the module that {Matrix#dsl} returns.
     #
-    # ## Purpose
+    # A class that includes this module does not get the registered modules as ancestors: only their `included`
+    # is called. {Hooks::Applier} includes them later, in subclasses that have hooks.
     #
-    # Creates a module that:
-    # - Stores matrix reference on the module itself
-    # - Defines ClassMethods for service classes
-    # - Handles inheritance with state duplication
+    # The module adds the class methods that {Matrix#dsl} lists, and `dup` and `clone`, which give the copied
+    # class a {State} of its own.
     #
-    # Memory model:
-    # - Matrix owns @dsl_module (generated once, cached)
-    # - ServiceClass gets @stroma_matrix (same reference)
-    # - ServiceClass gets @stroma (unique State per class)
-    #
-    # ## Deferred Entry Inclusion
-    #
-    # Entry extensions are NOT included via `Module#include` at the base class level.
-    # Instead, only the `self.included` callback is fired (via `send(:included, base)`)
-    # to set up ClassMethods, constants, etc. The actual module insertion into the
-    # ancestor chain (`append_features`) is deferred until {Hooks::Applier} interleaves
-    # entries with hooks in child classes.
-    #
-    # **Contract:** Entry extensions MUST implement `self.included` as idempotent.
-    # The callback fires twice per entry per class hierarchy:
-    # 1. At base class creation (deferred, via `send(:included, base)`)
-    # 2. At child class creation (real, via `include` in {Hooks::Applier})
-    #
-    # ## Usage
-    #
-    # ```ruby
-    # # Called internally by Matrix#dsl
-    # dsl_module = Stroma::DSL::Generator.call(matrix)
-    #
-    # # The generated module is included in base classes
-    # class MyLib::Base
-    #   include dsl_module
-    # end
-    # ```
-    #
-    # ## Integration
-    #
-    # Called by Matrix#dsl to generate the DSL module.
-    # Generated module includes all registered extensions.
+    # @api private
     class Generator
       class << self
-        # Generates a DSL module for the given matrix.
-        #
-        # @param matrix [Matrix] The matrix to generate DSL for
-        # @return [Module] The generated DSL module
+        # @param matrix [Matrix]
+        # @return [Module] a new module on every call
         def call(matrix)
           new(matrix).generate
         end
       end
 
-      # Creates a new generator for the given matrix.
-      #
-      # @param matrix [Matrix] The matrix to generate DSL for
+      # @param matrix [Matrix]
       def initialize(matrix)
         @matrix = matrix
       end
 
-      # Generates the DSL module.
-      #
-      # Creates a module with ClassMethods that provides:
-      # - stroma_matrix accessor for matrix reference
-      # - stroma accessor for per-class state
-      # - inherited hook for state duplication
-      # - extensions DSL for registering hooks
-      #
-      # @return [Module] The generated DSL module
+      # @return [Module]
       def generate # rubocop:disable Metrics/AbcSize, Metrics/MethodLength
         matrix = @matrix
         class_methods = build_class_methods
@@ -80,20 +34,22 @@ module Stroma
           @stroma_matrix = matrix
 
           class << self
+            # Lets `included` read the matrix: a method does not see the local variable `matrix`.
             attr_reader :stroma_matrix
 
+            # Gives `base` the class methods and a {State}, then calls `included` of every registered module.
             def included(base)
               mtx = stroma_matrix
               base.extend(self::ClassMethods)
-              base.instance_variable_set(:@stroma_matrix, mtx)
-              base.instance_variable_set(:@stroma, State.new)
 
-              # Deferred inclusion: triggers `included` callback without `append_features`.
-              # The callback runs ClassMethods/Workspace setup on base.
-              # `append_features` (actual module insertion into ancestors) is deferred
-              # until Applier interleaves entries with hooks in child classes.
-              # NOTE: `included` will fire again when Applier calls `include` on child,
-              # so entry extensions must design `self.included` as idempotent.
+              # `included` runs again when a class or its descendant repeats the `include`:
+              # a new State would drop the hooks and settings it already has.
+              unless base.stroma_matrix.equal?(mtx)
+                base.instance_variable_set(:@stroma_matrix, mtx)
+                base.instance_variable_set(:@stroma, State.new)
+              end
+
+              # Not `include`: hooks added in descendants could then only go above all entries.
               mtx.entries.each { |entry| entry.extension.send(:included, base) }
             end
           end
@@ -101,37 +57,54 @@ module Stroma
           const_set(:ClassMethods, class_methods)
         end
 
-        Utils.name_module(mod, "Stroma::DSL(#{matrix.name})")
-        Utils.name_module(class_methods, "Stroma::DSL(#{matrix.name})::ClassMethods")
+        # An unnamed module shows up in `ancestors` as `#<Module:0x...>`. The parentheses are required:
+        # `set_temporary_name` raises ArgumentError for a constant path such as `Stroma::DSL`.
+        # Before Ruby 3.3.8 and 3.4.3, naming `mod` does not rename its `ClassMethods`.
+        mod.set_temporary_name("Stroma::DSL(#{matrix.name})")
+        class_methods.set_temporary_name("Stroma::DSL(#{matrix.name})::ClassMethods")
 
         mod
       end
 
       private
 
-      # Builds the ClassMethods module.
-      #
-      # @return [Module] The ClassMethods module
+      # Returns the module that extends the class: the methods listed in {Matrix#dsl}, `dup` and `initialize_copy`.
       def build_class_methods # rubocop:disable Metrics/MethodLength, Metrics/AbcSize
         Module.new do
+          # Returns the {Matrix} whose DSL the class included last, or the one it got from its parent.
           attr_reader :stroma_matrix
 
+          # Returns the {State} of the class. If `inherited` did not run for a subclass, it starts empty.
           def stroma
             @stroma ||= State.new
           end
 
+          # Gives the subclass the matrix and a copy of the hooks and settings, then applies the hooks to it.
           def inherited(child)
             super
             child.instance_variable_set(:@stroma_matrix, stroma_matrix)
             child.instance_variable_set(:@stroma, stroma.dup)
+            # Goes last: `included` of an entry or a hook can read and change the settings of the subclass.
             Hooks::Applier.apply!(child, child.stroma.hooks, stroma_matrix)
+          end
+
+          # Before Ruby 4.0, `dup` of a class does not call the `initialize_copy` below; `clone` does.
+          # TODO: Remove this method when `required_ruby_version` reaches 4.0.
+          def dup
+            super.tap { |copy| copy.instance_variable_set(:@stroma, @stroma.dup) }
           end
 
           private
 
+          # Gives the copied class hooks and settings of its own, at first the same as those of the original.
+          def initialize_copy(original)
+            super
+            @stroma = @stroma.dup
+          end
+
+          # Runs the block in a new {Hooks::Factory}, so `before` and `after` in it declare the hooks of this class.
           def extensions(&block)
-            @stroma_hooks_factory ||= Hooks::Factory.new(stroma.hooks, stroma_matrix)
-            @stroma_hooks_factory.instance_eval(&block)
+            Hooks::Factory.new(stroma.hooks, stroma_matrix).instance_eval(&block)
           end
         end
       end

@@ -50,8 +50,8 @@ RSpec.describe Stroma::Settings::Collection do
     end
 
     it "returns count of registry keys" do
-      settings[:actions][:ext1][:key] = :value # rubocop:disable Naming/VariableNumber
-      settings[:inputs][:ext2][:key] = :value # rubocop:disable Naming/VariableNumber
+      settings[:actions][:ext_1][:key] = :value
+      settings[:inputs][:ext_2][:key] = :value
       expect(settings.size).to eq(2)
     end
   end
@@ -81,6 +81,15 @@ RSpec.describe Stroma::Settings::Collection do
 
   describe "#each" do
     it "yields each registry key and settings" do
+      actions = settings[:actions]
+      inputs = settings[:inputs]
+
+      expect { |block| settings.each(&block) }.to yield_successive_args([:actions, actions], [:inputs, inputs])
+    end
+  end
+
+  describe "#map" do
+    it "passes each registry key and settings to the block" do
       settings[:actions][:ext][:key] = :value
       settings[:inputs][:ext][:key] = :value
 
@@ -92,7 +101,7 @@ RSpec.describe Stroma::Settings::Collection do
     end
   end
 
-  describe "#dup (via initialize_dup)" do
+  describe "#dup" do
     let(:copy) { settings.dup }
 
     before do
@@ -123,19 +132,15 @@ RSpec.describe Stroma::Settings::Collection do
     end
   end
 
-  describe "hierarchical access pattern" do
-    it "supports the expected usage pattern", :aggregate_failures do
-      # Set settings
-      settings[:actions][:authorization][:method_name] = :check_permission
-      settings[:actions][:authorization][:required] = true
-      settings[:actions][:transactional][:enabled] = true
-      settings[:actions][:transactional][:class] = "ActiveRecord::Base"
+  describe "#clone" do
+    it "returns a copy that does not change the original" do
+      settings[:actions][:authorization][:method_name] = :authorize
+      copy = settings.clone
 
-      # Read settings
-      expect(settings[:actions][:authorization][:method_name]).to eq(:check_permission)
-      expect(settings[:actions][:authorization][:required]).to be(true)
-      expect(settings[:actions][:transactional][:enabled]).to be(true)
-      expect(settings[:actions][:transactional][:class]).to eq("ActiveRecord::Base")
+      copy[:actions][:authorization][:method_name] = :admin?
+      copy[:inputs][:validator][:strict] = false
+
+      expect(settings.to_h).to eq({ actions: { authorization: { method_name: :authorize } } })
     end
   end
 

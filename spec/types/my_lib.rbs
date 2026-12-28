@@ -1,0 +1,24 @@
+module MyLib
+  module Actions
+    module DSL
+    end
+  end
+
+  STROMA: Stroma::Matrix
+
+  module Authorization
+    def self.included: (Class base) -> void
+
+    module ClassMethods : Class, Stroma::DSL::_ClassMethods
+      def authorize_with: (Symbol method_name) -> void
+    end
+  end
+
+  class Base
+    extend Stroma::DSL::_ClassMethods
+  end
+
+  class UserService < Base
+    extend Authorization::ClassMethods
+  end
+end

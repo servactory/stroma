@@ -6,13 +6,13 @@ module Stroma
 
       def initialize: (Collection hooks, Matrix matrix) -> void
 
-      def before: (Symbol key, *Module extensions) -> void
+      def before: (Symbol | String key, *Module extensions) -> void
 
-      def after: (Symbol key, *Module extensions) -> void
+      def after: (Symbol | String key, *Module extensions) -> void
 
       private
 
-      def validate_key!: (Symbol key) -> void
+      def resolve_key!: (Symbol | String key) -> Symbol
     end
   end
 end
