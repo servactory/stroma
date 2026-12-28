@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe Stroma do
+RSpec.describe Stroma::DSL::Generator do
   let(:inputs) { Module.new }
 
   let(:matrix) do

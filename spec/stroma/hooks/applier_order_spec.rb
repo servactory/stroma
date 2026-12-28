@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe Stroma do
+RSpec.describe Stroma::Hooks::Applier do
   let(:inputs) { named_module("inputs") }
   let(:outputs) { named_module("outputs") }
 
