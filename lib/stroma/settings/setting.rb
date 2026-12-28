@@ -5,9 +5,9 @@ module Stroma
     # Options of one extension: `stroma.settings[:actions][:authorization]`. Their names are not declared
     # anywhere: a misspelled name reads as `nil`. {#fetch} without a default raises KeyError for it.
     #
-    # A subclass gets a copy. Hashes, arrays and strings are copied at every level of nesting. Classes, modules,
-    # `Singleton` instances, methods, encodings, threads, ractors, queues, condition variables and objects
-    # without `dup` are shared with the parent.
+    # A subclass gets a copy. Hashes, arrays and strings are copied at every level of nesting, except hash keys.
+    # Classes, modules, `Singleton` instances, methods, encodings, threads, ractors, queues, condition variables and
+    # objects without `dup` are shared with the parent.
     #
     # Any other object is copied with its own `dup`. For a Set or a Struct it copies only the top level: the
     # objects inside stay shared with the parent. If `dup` raises, so does the definition of the subclass.
@@ -90,7 +90,7 @@ module Stroma
 
       private
 
-      # Returns a copy, with copied contents for a hash and an array, or the value itself if it is shared.
+      # Returns a copy, with copied values for a hash and copied items for an array, or `value` itself if it is shared.
       def deep_dup(value)
         copy = dup_or_share(value)
         return copy if copy.equal?(value)
