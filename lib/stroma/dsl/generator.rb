@@ -55,10 +55,11 @@ module Stroma
           const_set(:ClassMethods, class_methods)
         end
 
-        # The parentheses are required: `set_temporary_name` raises ArgumentError for a constant path
-        # such as `Stroma::DSL`.
-        Utils.name_module(mod, "Stroma::DSL(#{matrix.name})")
-        Utils.name_module(class_methods, "Stroma::DSL(#{matrix.name})::ClassMethods")
+        # An unnamed module shows up in `ancestors` as `#<Module:0x...>`. The parentheses are required:
+        # `set_temporary_name` raises ArgumentError for a constant path such as `Stroma::DSL`.
+        # Before Ruby 3.3.8 and 3.4.3, naming `mod` does not rename its `ClassMethods`.
+        mod.set_temporary_name("Stroma::DSL(#{matrix.name})")
+        class_methods.set_temporary_name("Stroma::DSL(#{matrix.name})::ClassMethods")
 
         mod
       end
